@@ -1,0 +1,54 @@
+# CONVORA India Edition — Upgrade 06
+
+This is the India-first development release of CONVORA, built from the reviewed Upgrade 05 project.
+
+## India launch settings
+- Country: India (IN)
+- Currency: INR (₹)
+- Locale: en-IN
+- Default timezone: Asia/Kolkata
+- Pricing: Starter ₹499/month; Growth ₹999/month; Pro ₹1,999/month; Enterprise custom
+- Indian payment gateway choices: Razorpay or Cashfree (credentials and server-side checkout still need configuration)
+- Native app identifier: `com.convora.india`
+
+Annual prices in the dashboard are 10 monthly payments (two months discounted): ₹4,990, ₹9,990 and ₹19,990.
+
+## Included
+- Existing CONVORA dashboard and modules from reviewed Upgrade 05.
+- Existing Supabase authentication/workspace starter and WhatsApp webhook verification scaffold.
+- India-only INR plan catalogue migration.
+- PWA manifest, install icons and service worker.
+- Your supplied Capacitor configuration for Android/iOS wrappers.
+- Indian setup checklist and deployment instructions.
+
+## Quick web preview
+1. Extract this ZIP.
+2. Open `index.html` to preview the dashboard locally. Browser-local data is only a demo and does not sync between devices.
+3. For installation and service-worker support, deploy the folder to HTTPS hosting (for example Netlify). Android Chrome can offer Install; iPhone users open the deployed site in Safari → Share → Add to Home Screen.
+
+## Supabase setup order
+1. Create or use your Supabase project.
+2. Run `supabase-schema.sql`.
+3. Run `supabase-auth-workspace.sql`.
+4. Run `supabase-upgrade-05.sql`.
+5. Run `supabase-india-upgrade.sql`.
+6. Configure Supabase Auth redirect URLs for the deployed HTTPS domain.
+7. Enter only the Supabase Project URL and anon/publishable key in the app. Never use the service-role key in the browser.
+
+## Android and iPhone native builds
+Requires Node.js 20+ and npm. Run:
+```bash
+npm install
+npx cap add android
+npx cap add ios
+npx cap sync
+```
+Open the Android project in Android Studio to build/sign the Android app. iOS requires a Mac with Xcode and Apple signing configuration. This ZIP contains native wrapper configuration, not a ready APK/AAB/IPA.
+
+## Important — not yet a live commercial SaaS
+The dashboard still contains local/demo operations. The current WhatsApp webhook scaffold verifies and stores webhook events; it does not yet send messages or populate the inbox. AI responses, campaign sending, Meta ad publishing, Razorpay/Cashfree checkout, refunds, subscription enforcement, usage enforcement, team invitations and production monitoring are not fully implemented. The SQL catalogue defines prices and limits but does not enforce them. Provider approval, credentials, secure Edge Functions, verified webhooks and end-to-end tests are required before charging customers or sending real campaigns.
+
+WhatsApp message charges, GST and payment-gateway fees are separate from CONVORA subscription pricing. Confirm current Meta India rates and tax treatment before publishing customer invoices. Obtain valid opt-in, honor opt-outs and use approved templates where required.
+
+## Security
+Never place WhatsApp access tokens, Meta app secrets, Razorpay/Cashfree secret keys, AI API keys or Supabase service-role keys in browser JavaScript, localStorage or this ZIP. Store secrets only as server-side environment variables / Supabase Edge Function secrets.

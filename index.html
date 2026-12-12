@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
+<title>CONVORA — WhatsApp Growth Suite</title>
+<style>
+:root{--bg:#09090b;--panel:#121214;--panel2:#18181b;--line:#2a2926;--gold:#d6b36a;--gold2:#f0d89a;--muted:#96938b;--text:#f5f1e8;--green:#31c48d;--red:#ef7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial}button,input,select,textarea{font:inherit}button{cursor:pointer}.app{display:flex;min-height:100vh}.sidebar{width:248px;background:#0d0d0f;border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;flex-shrink:0}.brand{display:flex;align-items:center;gap:11px;padding:4px 10px 28px}.brand-mark{width:36px;height:36px;border:1px solid var(--gold);border-radius:11px;display:grid;place-items:center;color:var(--gold);font-weight:800;font-size:18px}.brand-name{font-size:18px;letter-spacing:3px;font-weight:750}.brand-sub{font-size:9px;color:var(--muted);letter-spacing:2px}.nav-label{color:#716e67;font-size:10px;letter-spacing:1.6px;padding:15px 11px 8px}.nav{display:flex;align-items:center;gap:12px;padding:11px 12px;margin:2px 0;border-radius:9px;color:#aaa69d;text-decoration:none;cursor:pointer}.nav:hover,.nav.active{background:#211d15;color:var(--gold2)}.nav .ico{width:18px;text-align:center;font-size:16px}.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding:18px 8px 0}.plan{background:#17150f;border:1px solid #3b3220;border-radius:12px;padding:13px}.plan strong{color:var(--gold2)}.plan p{color:var(--muted);font-size:11px;margin:5px 0 12px}.main{min-width:0;flex:1}.topbar{height:70px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 32px;background:#0b0b0d;position:sticky;top:0;z-index:5}.crumb{color:var(--muted)}.crumb b{color:var(--text);font-weight:600}.top-right{display:flex;align-items:center;gap:18px}.status{font-size:11px;color:var(--green);border:1px solid #204d3c;padding:5px 9px;border-radius:20px}.avatar{width:32px;height:32px;border-radius:50%;background:#3b3020;color:var(--gold2);display:grid;place-items:center;font-weight:700}.content{padding:30px 34px;max-width:1500px;margin:auto}.welcome{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:26px}.eyebrow{color:var(--gold);font-size:10px;letter-spacing:2px;text-transform:uppercase}.welcome h1{font-size:28px;letter-spacing:-.7px;margin:6px 0 4px}.muted{color:var(--muted)}.btn{border:1px solid var(--line);background:#1a1a1c;color:var(--text);border-radius:8px;padding:10px 14px}.btn:hover{border-color:var(--gold);color:var(--gold2)}.btn.gold{background:linear-gradient(135deg,#e3c47e,#b88b3e);border:0;color:#17130c;font-weight:750}.btn.small{padding:7px 10px;font-size:12px}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px}.metric{padding:18px}.metric-top{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.metric-icon{color:var(--gold);font-size:17px}.metric-value{font-size:27px;font-weight:700;margin:13px 0 3px;letter-spacing:-.7px}.metric-foot{font-size:11px;color:var(--muted)}.up{color:var(--green)}.grid-main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:16px}.panel{padding:20px;margin-bottom:16px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:17px}.panel h3{margin:0;font-size:14px}.panel-sub{font-size:11px;color:var(--muted);margin-top:3px}.chart{height:210px;display:flex;align-items:end;gap:13px;padding:15px 5px 0;border-bottom:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0,transparent 51px,#222 52px)}.bar-wrap{height:100%;flex:1;display:flex;align-items:end;gap:4px;position:relative}.bar{width:50%;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#d9b96f,#80602d);min-height:3px}.bar.alt{background:#49443a}.bar-label{position:absolute;bottom:-24px;width:100%;text-align:center;color:var(--muted);font-size:10px}.legend{display:flex;gap:16px;color:var(--muted);font-size:11px;margin-top:34px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);margin-right:6px}.dot.alt{background:#666}.activity{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #252426}.activity:last-child{border:0}.activity-icon{width:32px;height:32px;display:grid;place-items:center;background:#211d15;border-radius:9px;color:var(--gold)}.activity strong{display:block;font-size:12px}.activity small{color:var(--muted);font-size:11px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th{text-align:left;color:#817d74;font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:600;padding:11px;border-bottom:1px solid var(--line)}td{padding:13px 11px;border-bottom:1px solid #242326;font-size:12px}tr:last-child td{border:0}.pill{border-radius:20px;padding:4px 8px;font-size:10px;background:#242018;color:var(--gold2)}.pill.green{background:#13291f;color:#64d6a8}.pill.gray{background:#242426;color:#aaa}.page{display:none}.page.active{display:block}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.field{background:#0d0d0f;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;outline:none;min-width:0}.field:focus{border-color:var(--gold)}.search{min-width:230px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form-row{display:flex;flex-direction:column;gap:6px}.form-row label{font-size:11px;color:var(--muted)}.form-row.full{grid-column:1/-1}textarea.field{min-height:105px;resize:vertical}.empty{padding:34px;text-align:center;color:var(--muted)}.template-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.template{background:#151517;border:1px solid var(--line);padding:16px;border-radius:11px}.template h4{margin:0 0 8px}.template p{color:var(--muted);font-size:12px;min-height:55px}.settings-note{border:1px solid #4a3a1e;background:#1c180f;padding:14px;border-radius:10px;color:#d8c28e;font-size:12px;margin-bottom:16px}.toast{position:fixed;right:24px;bottom:24px;background:#e3c47e;color:#17130c;padding:12px 16px;border-radius:9px;font-weight:700;box-shadow:0 10px 30px #0008;display:none;z-index:20}.mobile-menu{display:none}.footer-note{font-size:10px;color:#716e67;margin-top:22px}
+
+/* CONVORA subscription workspace */
+.plan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0 20px}
+.price-card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;position:relative}
+.price-card.featured{border-color:var(--gold);box-shadow:0 0 0 1px #d6b36a22}
+.price{font-size:30px;font-weight:800;letter-spacing:-1px;margin:10px 0 2px}
+.price small{font-size:12px;color:var(--muted);font-weight:500;letter-spacing:0}
+.feature-list{padding-left:18px;color:#c9c4b9;font-size:12px;line-height:1.9;min-height:190px}
+.usage-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.usage-item{background:#101012;border:1px solid var(--line);border-radius:10px;padding:14px}
+.usage-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#c9c4b9}
+.meter{height:7px;background:#2a2926;border-radius:8px;overflow:hidden;margin:11px 0 7px}
+.meter span{height:100%;display:block;background:linear-gradient(90deg,#b88b3e,#f0d89a);border-radius:8px}
+.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.table-input{width:95px;background:#0d0d0f;border:1px solid var(--line);border-radius:6px;color:var(--text);padding:7px}
+.billing-toggle{display:inline-flex;gap:5px;padding:4px;border:1px solid var(--line);border-radius:10px;background:#101012}
+.billing-toggle button{border:0;background:transparent;color:var(--muted);padding:8px 12px;border-radius:7px}
+.billing-toggle button.active{background:#302719;color:var(--gold2)}
+.notice-blue{border:1px solid #33445c;background:#111a27;color:#b9cce5;padding:13px;border-radius:10px;font-size:12px;margin-bottom:16px}
+@media(max-width:950px){.plan-grid{grid-template-columns:1fr 1fr}.usage-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){.plan-grid,.admin-grid{grid-template-columns:1fr}.usage-grid{grid-template-columns:1fr 1fr}.feature-list{min-height:0}}
+
+@media(max-width:950px){.sidebar{width:210px}.cards{grid-template-columns:repeat(2,1fr)}.grid-main{grid-template-columns:1fr}.template-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){.sidebar{position:fixed;left:-260px;top:0;bottom:0;z-index:10;transition:left .2s;width:245px}.sidebar.open{left:0}.topbar{padding:0 16px;height:60px}.mobile-menu{display:inline-flex}.content{padding:22px 15px}.welcome{align-items:flex-start;flex-direction:column}.welcome h1{font-size:24px}.cards{gap:9px}.metric{padding:13px}.metric-value{font-size:22px}.template-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.form-row.full{grid-column:auto}.search{min-width:100%;width:100%}.top-right .status{display:none}}
+
+@supports(padding:max(0px)){body{padding-bottom:env(safe-area-inset-bottom)}.topbar{padding-top:env(safe-area-inset-top)}}
+button,.nav,.field{touch-action:manipulation}input,select,textarea{font-size:16px}
+@media(max-width:650px){.content{padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
+</style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta name="theme-color" content="#09090b">
+<meta name="description" content="CONVORA India — WhatsApp business growth, CRM and automation for Indian businesses.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CONVORA">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./assets/convora-192.png">
+<link rel="apple-touch-icon" href="./assets/convora-512.png">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+ <div class="brand"><div class="brand-mark">C</div><div><div class="brand-name">CONVORA</div><div class="brand-sub">WHATSAPP GROWTH SUITE</div></div></div>
+ <div class="nav-label">WORKSPACE</div>
+ <a class="nav active" data-page="overview"><span class="ico">◫</span> Overview</a>
+ <a class="nav" data-page="contacts"><span class="ico">♙</span> Contacts</a>
+ <a class="nav" data-page="campaigns"><span class="ico">➤</span> Campaigns</a>
+ <a class="nav" data-page="templates"><span class="ico">▤</span> Templates</a>
+ <a class="nav" data-page="automation"><span class="ico">⌘</span> Automations</a>
+ <a class="nav" data-page="chatbot"><span class="ico">✦</span> AI Chatbot</a>
+ <a class="nav" data-page="inbox"><span class="ico">▣</span> Team Inbox</a>
+ <div class="nav-label">GROWTH</div>
+ <a class="nav" data-page="ads"><span class="ico">▤</span> Ads management</a>
+ <div class="nav-label">MANAGE</div>
+ <a class="nav" data-page="analytics"><span class="ico">▥</span> Analytics</a>
+ <a class="nav" data-page="subscriptions"><span class="ico">◇</span> Subscriptions</a>
+ <a class="nav" data-page="admin"><span class="ico">♜</span> Admin controls</a>
+ <a class="nav" data-page="settings"><span class="ico">⚙</span> Settings & API</a>
+ <div class="side-bottom"><div class="plan"><strong>Workspace preview</strong><p>Local demo mode · Data stays in this browser</p><button class="btn small" onclick="go('settings')">Connect WhatsApp →</button></div></div>
+</aside>
+<main class="main">
+<header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="btn mobile-menu" onclick="toggleMenu()">☰</button><div class="crumb">Workspace <span style="color:#514d45">/</span> <b id="crumb">Overview</b></div></div><div class="top-right"><span class="status">● Local demo mode</span><div class="avatar">A</div></div></header>
+<div class="content">
+<section class="page active" id="overview">
+ <div class="welcome"><div><div class="eyebrow">THURSDAY, YOUR GROWTH STARTS HERE</div><h1>Good evening, Admin.</h1><div class="muted">Your customer conversations, beautifully organized.</div></div><button class="btn gold" onclick="go('campaigns');openCampaign()">＋ Create campaign</button></div>
+ <div class="cards">
+  <div class="card metric"><div class="metric-top">Total contacts <span class="metric-icon">♙</span></div><div class="metric-value" id="mContacts">1,284</div><div class="metric-foot"><span class="up">↑ 12.8%</span> from last month</div></div>
+  <div class="card metric"><div class="metric-top">Campaigns sent <span class="metric-icon">➤</span></div><div class="metric-value" id="mCampaigns">18</div><div class="metric-foot"><span class="up">↑ 4</span> this month</div></div>
+  <div class="card metric"><div class="metric-top">Messages delivered <span class="metric-icon">✓</span></div><div class="metric-value">24.6k</div><div class="metric-foot"><span class="up">↑ 8.4%</span> delivery rate trend</div></div>
+  <div class="card metric"><div class="metric-top">Engagement rate <span class="metric-icon">✧</span></div><div class="metric-value">68.4%</div><div class="metric-foot"><span class="up">↑ 3.2%</span> vs previous period</div></div>
+ </div>
+ <div class="grid-main">
+  <div class="panel"><div class="panel-head"><div><h3>Campaign performance</h3><div class="panel-sub">Illustrative sample activity · last 7 days</div></div><select class="field" style="padding:7px"><option>Last 7 days</option><option>Last 30 days</option></select></div>
+   <div class="chart"><div class="bar-wrap"><div class="bar" style="height:48%"></div><div class="bar alt" style="height:30%"></div><span class="bar-label">Mon</span></div><div class="bar-wrap"><div class="bar" style="height:65%"></div><div class="bar alt" style="height:40%"></div><span class="bar-label">Tue</span></div><div class="bar-wrap"><div class="bar" style="height:54%"></div><div class="bar alt" style="height:34%"></div><span class="bar-label">Wed</span></div><div class="bar-wrap"><div class="bar" style="height:83%"></div><div class="bar alt" style="height:55%"></div><span class="bar-label">Thu</span></div><div class="bar-wrap"><div class="bar" style="height:72%"></div><div class="bar alt" style="height:45%"></div><span class="bar-label">Fri</span></div><div class="bar-wrap"><div class="bar" style="height:92%"></div><div class="bar alt" style="height:60%"></div><span class="bar-label">Sat</span></div><div class="bar-wrap"><div class="bar" style="height:62%"></div><div class="bar alt" style="height:38%"></div><span class="bar-label">Sun</span></div></div><div class="legend"><span><i class="dot"></i>Messages sent</span><span><i class="dot alt"></i>Replies</span></div>
+  </div>
+  <div class="panel"><div class="panel-head"><div><h3>Recent activity</h3><div class="panel-sub">Latest workspace events</div></div></div>
+   <div class="activity"><div class="activity-icon">✉</div><div><strong>Welcome campaign drafted</strong><small>Today · Campaigns</small></div></div>
+   <div class="activity"><div class="activity-icon">♙</div><div><strong>Contacts imported</strong><small>Yesterday · Contacts</small></div></div>
+   <div class="activity"><div class="activity-icon">▤</div><div><strong>Template updated</strong><small>2 days ago · Templates</small></div></div>
+   <div class="activity"><div class="activity-icon">⚙</div><div><strong>Workspace created</strong><small>Recently · Settings</small></div></div>
+  </div>
+ </div>
+ <div class="panel"><div class="panel-head"><div><h3>Recent campaigns</h3><div class="panel-sub">Your latest campaign drafts and activity</div></div><button class="btn small" onclick="go('campaigns')">View all →</button></div><div class="table-wrap"><table><thead><tr><th>Campaign</th><th>Audience</th><th>Status</th><th>Updated</th></tr></thead><tbody id="recentRows"><tr><td>New collection launch</td><td>VIP customers</td><td><span class="pill green">Completed · Sample</span></td><td>Yesterday</td></tr><tr><td>Weekend special</td><td>All contacts</td><td><span class="pill">Draft</span></td><td>2 days ago</td></tr></tbody></table></div></div>
+</section>
+
+<section class="page" id="contacts">
+ <div class="welcome"><div><div class="eyebrow">AUDIENCE MANAGEMENT</div><h1>Contacts</h1><div class="muted">Manage your opted-in customer audience.</div></div><button class="btn gold" onclick="document.getElementById('csvFile').click()">↑ Import CSV</button></div>
+ <div class="panel"><div class="toolbar"><input class="field search" id="contactSearch" placeholder="Search name or phone…" oninput="renderContacts()"><button class="btn" onclick="addContact()">＋ Add contact</button><input type="file" id="csvFile" accept=".csv,text/csv" hidden onchange="importCSV(event)"></div>
+ <div class="table-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Segment</th><th>Consent</th><th></th></tr></thead><tbody id="contactRows"></tbody></table></div><div class="footer-note">Only message people who have given valid WhatsApp opt-in. Imported data is stored locally in this browser.</div></div>
+</section>
+
+<section class="page" id="campaigns">
+ <div class="welcome"><div><div class="eyebrow">BROADCAST MANAGEMENT</div><h1>Campaigns</h1><div class="muted">Build, review and organize your WhatsApp campaigns.</div></div><button class="btn gold" onclick="openCampaign()">＋ New campaign</button></div>
+ <div class="panel"><div class="toolbar"><input class="field search" id="campaignSearch" placeholder="Search campaigns…" oninput="renderCampaigns()"></div><div class="table-wrap"><table><thead><tr><th>Campaign</th><th>Audience</th><th>Message preview</th><th>Status</th><th>Action</th></tr></thead><tbody id="campaignRows"></tbody></table></div></div>
+ <div class="panel" id="campaignEditor" style="display:none"><div class="panel-head"><div><h3>Create campaign</h3><div class="panel-sub">Save as a draft. Sending activates only after a verified WhatsApp API connection.</div></div><button class="btn small" onclick="closeCampaign()">✕</button></div>
+ <form id="campaignForm" onsubmit="saveCampaign(event)"><div class="form-grid">
+  <div class="form-row"><label>Campaign name</label><input class="field" id="campName" required placeholder="e.g. Holiday offer"></div>
+  <div class="form-row"><label>Audience segment</label><select class="field" id="campAudience"><option>All opted-in contacts</option><option>VIP customers</option><option>New customers</option><option>Leads</option></select></div>
+  <div class="form-row full"><label>Message content</label><textarea class="field" id="campMessage" required placeholder="Write your message. Use {{name}} to personalize."></textarea></div>
+  <div class="form-row full"><label><input type="checkbox" id="campConsent" required> I confirm this campaign is intended only for contacts with valid WhatsApp opt-in and complies with WhatsApp policies.</label></div>
+  <div class="form-row full" style="display:flex;flex-direction:row;gap:8px"><button class="btn gold" type="submit">Save draft</button><button class="btn" type="button" onclick="closeCampaign()">Cancel</button></div>
+ </div></form></div>
+</section>
+
+<section class="page" id="templates">
+ <div class="welcome"><div><div class="eyebrow">MESSAGE LIBRARY</div><h1>Templates</h1><div class="muted">Reusable copy for customer conversations.</div></div><button class="btn gold" onclick="newTemplate()">＋ New template</button></div>
+ <div class="template-grid" id="templateGrid"></div>
+</section>
+
+<section class="page" id="automation">
+ <div class="welcome"><div><div class="eyebrow">CUSTOMER JOURNEYS</div><h1>Automations</h1><div class="muted">Plan consistent, permission-based customer experiences.</div></div></div>
+ <div class="settings-note">Automation execution is not connected in this starter project. Configure and test workflows with your approved WhatsApp provider before enabling live messages.</div>
+ <div class="template-grid">
+  <div class="template"><div class="eyebrow">WORKFLOW 01</div><h4>Welcome new customers</h4><p>Trigger: a new opted-in contact is added. Send an approved welcome template.</p><span class="pill gray">Not connected</span></div>
+  <div class="template"><div class="eyebrow">WORKFLOW 02</div><h4>Order update</h4><p>Trigger: order status changes. Notify customers using approved utility templates.</p><span class="pill gray">Not connected</span></div>
+  <div class="template"><div class="eyebrow">WORKFLOW 03</div><h4>Support follow-up</h4><p>Trigger: support case resolved. Ask for feedback within policy limits.</p><span class="pill gray">Not connected</span></div>
+ </div>
+</section>
+
+
+<section class="page" id="subscriptions">
+ <div class="welcome"><div><div class="eyebrow">BILLING & PLAN MANAGEMENT</div><h1>Subscriptions</h1><div class="muted">Compare plans, review usage and manage the workspace subscription.</div></div><span class="pill gray">Local preview · No payments processed</span></div>
+ <div class="notice-blue"><strong>Development mode:</strong> Plan selections and usage below are saved only in this browser. This is not a live payment system and does not activate paid customer access.</div>
+ <div class="panel">
+  <div class="panel-head"><div><h3>Choose a billing period</h3><div class="panel-sub">Annual pricing includes two months free compared with monthly billing.</div></div>
+   <div class="billing-toggle"><button id="monthlyToggle" class="active" onclick="setBilling('monthly')">Monthly</button><button id="annualToggle" onclick="setBilling('annual')">Annual · Save 2 months</button></div>
+  </div>
+  <div class="plan-grid" id="subscriptionPlanGrid"></div>
+ </div>
+ <div class="panel">
+  <div class="panel-head"><div><h3>Current workspace usage</h3><div class="panel-sub">Sample counters for feature-limit testing. No real messages are sent.</div></div><button class="btn small" onclick="resetUsage()">Reset demo usage</button></div>
+  <div class="usage-grid" id="usageMeters"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:15px">
+   <button class="btn small" onclick="addUsage('messages',100)">＋ Add 100 campaign messages</button>
+   <button class="btn small" onclick="addUsage('aiReplies',50)">＋ Add 50 AI replies</button>
+   <button class="btn small" onclick="addUsage('contacts',25)">＋ Add 25 contacts</button>
+   <button class="btn small" onclick="addUsage('workflows',1)">＋ Add 1 workflow</button>
+  </div>
+ </div>
+ <div class="panel">
+  <div class="panel-head"><div><h3>Billing history</h3><div class="panel-sub">Preview records only; no invoices or payments have been created.</div></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead><tbody id="billingHistoryRows"></tbody></table></div>
+ </div>
+</section>
+
+<section class="page" id="admin">
+ <div class="welcome"><div><div class="eyebrow">OWNER WORKSPACE</div><h1>Admin controls</h1><div class="muted">Edit plan limits and inspect sample customer subscriptions.</div></div><span class="pill gray">Local demo · Not secured</span></div>
+ <div class="notice-blue"><strong>Admin security not enabled:</strong> These controls are visible in this browser only. Before launch, admin access must be protected by server-verified authentication and database permissions. Never rely on hiding a browser page as security.</div>
+ <div class="panel">
+  <div class="panel-head"><div><h3>Plan pricing & limits</h3><div class="panel-sub">Changes are saved locally in this browser for prototyping.</div></div><button class="btn gold small" onclick="saveAdminPlans()">Save plan settings</button></div>
+  <div class="table-wrap"><table><thead><tr><th>Plan</th><th>Monthly ₹</th><th>Annual ₹</th><th>Contacts</th><th>Campaign msgs/mo</th><th>AI replies/mo</th><th>Users</th><th>Workflows</th></tr></thead><tbody id="adminPlanRows"></tbody></table></div>
+ </div>
+ <div class="panel">
+  <div class="panel-head"><div><h3>Customer subscriptions</h3><div class="panel-sub">Illustrative records to preview admin workflows.</div></div><button class="btn small" onclick="addDemoCustomer()">＋ Add demo customer</button></div>
+  <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Plan</th><th>Billing</th><th>Status</th><th>Action</th></tr></thead><tbody id="adminCustomerRows"></tbody></table></div>
+ </div>
+</section>
+
+
+<section class="page" id="chatbot">
+ <div class="welcome"><div><div class="eyebrow">CONVERSATIONAL AI</div><h1>AI Chatbot</h1><div class="muted">Configure the assistant's identity, business knowledge and handover rules.</div></div><span class="pill gray">Local preview</span></div>
+ <div class="settings-note"><strong>Preview only:</strong> No AI provider is called and no WhatsApp reply is sent. A secure backend and AI provider connection are required for live replies.</div>
+ <div class="panel"><h3>Assistant configuration</h3><div class="form-grid" style="margin-top:14px">
+  <div class="form-row"><label>Assistant name</label><input class="field" id="botName" value="CONVORA Assistant"></div>
+  <div class="form-row"><label>Reply language</label><select class="field" id="botLanguage"><option>Auto-detect</option><option>English</option><option>Hindi</option><option>English + Hindi</option><option>Meiteilon</option></select></div>
+  <div class="form-row full"><label>Business knowledge / FAQs</label><textarea class="field" id="botKnowledge" placeholder="Describe products, services, prices, hours, delivery and common questions."></textarea></div>
+  <div class="form-row full"><label>Instructions and tone</label><textarea class="field" id="botInstructions" placeholder="Describe the assistant's tone, boundaries and when to hand over to a person."></textarea></div>
+  <div class="form-row full"><label><input type="checkbox" id="botHandoff" checked> Hand over to a human when uncertain or when requested</label></div>
+  <div class="form-row full"><button class="btn gold" onclick="saveBotConfig()">Save assistant configuration</button></div>
+ </div></div>
+ <div class="panel"><h3>Scripted preview</h3><div class="panel-sub">This preview demonstrates the interface only; it is not generated by AI.</div><div id="botTranscript" style="padding:14px;background:#101012;border:1px solid var(--line);border-radius:10px;margin:14px 0;color:#d6d0c5"><strong style="color:var(--gold2)">CONVORA Assistant</strong><p>Hello! How can I help you today?</p></div><div class="toolbar"><input class="field" id="botQuestion" style="flex:1" placeholder="Type a sample customer question"><button class="btn" onclick="previewBotReply()">Preview reply</button></div></div>
+</section>
+<section class="page" id="inbox">
+ <div class="welcome"><div><div class="eyebrow">CUSTOMER SUPPORT</div><h1>Team Inbox</h1><div class="muted">Review sample conversations and try assignment/status workflows.</div></div><span class="pill gray">Sample records</span></div>
+ <div class="settings-note">These are local sample records. A live shared inbox needs WhatsApp webhooks, a secure database, authenticated team accounts and real-time updates.</div>
+ <div class="panel"><div class="toolbar"><input class="field search" id="inboxSearch" placeholder="Search customers or messages" oninput="renderInbox()"><select class="field" id="inboxStatusFilter" onchange="renderInbox()"><option>All statuses</option><option>Open</option><option>Pending</option><option>Resolved</option></select></div><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Last message</th><th>Assigned to</th><th>Status</th><th>Change status</th></tr></thead><tbody id="inboxRows"></tbody></table></div></div>
+</section>
+<section class="page" id="ads">
+ <div class="welcome"><div><div class="eyebrow">PAID GROWTH WORKSPACE</div><h1>Ads management</h1><div class="muted">Create and organize advertising campaign plans.</div></div><button class="btn gold" onclick="showAdForm()">＋ New ad plan</button></div>
+ <div class="settings-note"><strong>Not connected:</strong> Drafts are not published. Live Meta campaign creation, spend and lead sync require Meta app permissions and a secure backend. Ad spend is separate from CONVORA subscription fees.</div>
+ <div class="cards"><div class="card metric"><div class="metric-top">Draft campaigns</div><div class="metric-value" id="adDraftCount">0</div><div class="metric-foot">Saved locally</div></div><div class="card metric"><div class="metric-top">Planned budget</div><div class="metric-value" id="adPlannedBudget">₹0</div><div class="metric-foot">Draft estimate only</div></div><div class="card metric"><div class="metric-top">Ad platforms</div><div class="metric-value" style="font-size:20px">Meta</div><div class="metric-foot">Facebook and Instagram</div></div><div class="card metric"><div class="metric-top">Publishing status</div><div class="metric-value" style="font-size:20px">Not linked</div><div class="metric-foot">No ads are running</div></div></div>
+ <div class="panel" id="adFormPanel" style="display:none"><div class="panel-head"><div><h3>Create advertising plan</h3><div class="panel-sub">Save a draft; this will not publish or spend money.</div></div><button class="btn small" onclick="hideAdForm()">Close</button></div><form onsubmit="saveAdDraft(event)"><div class="form-grid">
+  <div class="form-row"><label>Campaign name</label><input class="field" id="adTitle" required placeholder="e.g. New customer offer"></div>
+  <div class="form-row"><label>Objective</label><select class="field" id="adGoal"><option>WhatsApp messages</option><option>Lead generation</option><option>Website traffic</option><option>Sales / conversions</option><option>Brand awareness</option></select></div>
+  <div class="form-row"><label>Platform</label><select class="field" id="adChannel"><option>Facebook + Instagram</option><option>Facebook</option><option>Instagram</option></select></div>
+  <div class="form-row"><label>Daily budget (₹)</label><input class="field" id="adDailyBudget" type="number" min="1" required placeholder="500"></div>
+  <div class="form-row"><label>Duration (days)</label><input class="field" id="adDuration" type="number" min="1" value="7" required></div>
+  <div class="form-row"><label>Audience / location</label><input class="field" id="adTarget" placeholder="e.g. Imphal, ages 18–45"></div>
+  <div class="form-row full"><label>Ad copy / offer</label><textarea class="field" id="adText" placeholder="Offer, message and call to action"></textarea></div>
+  <div class="form-row full"><button class="btn gold" type="submit">Save draft</button></div>
+ </div></form></div>
+ <div class="panel"><h3>Advertising drafts</h3><div class="table-wrap"><table><thead><tr><th>Campaign</th><th>Objective</th><th>Platform</th><th>Daily budget</th><th>Planned total</th><th>Status</th><th></th></tr></thead><tbody id="adDraftRows"></tbody></table></div></div>
+</section>
+
+<section class="page" id="analytics">
+ <div class="welcome"><div><div class="eyebrow">MEASUREMENT</div><h1>Analytics</h1><div class="muted">A sample reporting view ready for live provider metrics.</div></div><button class="btn" onclick="toast('Report export will be available with live analytics.')">↓ Export report</button></div>
+ <div class="cards"><div class="card metric"><div class="metric-top">Sent <span class="metric-icon">➤</span></div><div class="metric-value">24,680</div><div class="metric-foot">Sample data</div></div><div class="card metric"><div class="metric-top">Delivered <span class="metric-icon">✓</span></div><div class="metric-value">23,910</div><div class="metric-foot">96.9% sample rate</div></div><div class="card metric"><div class="metric-top">Read <span class="metric-icon">◉</span></div><div class="metric-value">16,350</div><div class="metric-foot">68.4% sample rate</div></div><div class="card metric"><div class="metric-top">Replies <span class="metric-icon">↩</span></div><div class="metric-value">4,220</div><div class="metric-foot">Sample data</div></div></div>
+ <div class="settings-note">These figures are illustrative sample metrics, not real WhatsApp delivery results. Live analytics require provider webhooks and a secure backend.</div>
+</section>
+
+<section class="page" id="settings">
+ <div class="welcome"><div><div class="eyebrow">WORKSPACE CONFIGURATION</div><h1>Settings & API</h1><div class="muted">Prepare your workspace for a secure production connection.</div></div></div>
+ <div class="settings-note"><strong>Security first:</strong> Never place permanent WhatsApp access tokens or Supabase service-role keys in browser JavaScript. Use a server-side function or backend secret store.</div>
+ <div class="panel"><div class="panel-head"><div><h3>WhatsApp Business Cloud API</h3><div class="panel-sub">Connection checklist</div></div><span class="pill gray">Not connected</span></div>
+ <ol class="muted" style="padding-left:20px;line-height:2"><li>Create or verify a Meta Business Portfolio.</li><li>Set up a WhatsApp Business Account and phone number.</li><li>Create a Meta app and configure WhatsApp Cloud API.</li><li>Configure a backend endpoint to store credentials securely and send messages.</li><li>Set up webhook verification and delivery-status events.</li><li>Use approved message templates where required and honor opt-outs.</li></ol>
+ </div>
+ <div class="panel"><div class="panel-head"><div><h3>Upgrade 05 · Integration foundation</h3><div class="panel-sub">Secure backend groundwork — no live messages or charges are enabled.</div></div><span class="pill gray">Setup required</span></div>
+ <div class="template-grid">
+  <div class="template"><div class="eyebrow">WHATSAPP</div><h4>Cloud API webhook</h4><p>Supabase Edge Function scaffold includes Meta webhook challenge verification and signature validation. Deploy it and add server-side secrets before connecting Meta.</p><span class="pill gray">Not deployed</span></div>
+  <div class="template"><div class="eyebrow">TEAM ACCESS</div><h4>Roles & invitations</h4><p>Workspace roles already exist in the database. Upgrade 05 adds invitation tracking groundwork; actual email invitations require a protected server action.</p><span class="pill gray">Foundation only</span></div>
+  <div class="template"><div class="eyebrow">INBOX & AI</div><h4>Conversation pipeline</h4><p>Conversation and message tables are extended with indexes and webhook event tracking. AI reply generation remains off until a server-side AI provider is configured.</p><span class="pill gray">Not live</span></div>
+  <div class="template"><div class="eyebrow">BILLING</div><h4>Subscription lifecycle</h4><p>Subscription records gain provider reference and lifecycle support. Checkout, payment capture and plan enforcement are not active.</p><span class="pill gray">Not connected</span></div>
+ </div><div class="footer-note">Run supabase-upgrade-05.sql after the earlier schema and workspace SQL files. Deploy the included Edge Function separately and configure secrets in Supabase — never in this page.</div></div>
+ <div class="panel"><div class="panel-head"><div><h3>Account access & workspace setup</h3><div class="panel-sub">Supabase email/password authentication. Configure the public project URL and publishable key above first.</div></div><span class="pill gray" id="authState">Not signed in</span></div>
+ <div class="form-grid">
+  <div class="form-row"><label>Your name (for sign-up)</label><input class="field" id="authFullName" autocomplete="name" placeholder="Full name"></div>
+  <div class="form-row"><label>Workspace name (after sign-in)</label><input class="field" id="authWorkspaceName" placeholder="Your company / workspace"></div>
+  <div class="form-row"><label>Email</label><input class="field" id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+  <div class="form-row"><label>Password</label><input class="field" id="authPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters"></div>
+  <div class="form-row full"><div class="toolbar"><button class="btn gold" type="button" onclick="convoraSignUp()">Create account</button><button class="btn" type="button" onclick="convoraSignIn()">Sign in</button><button class="btn" type="button" onclick="convoraSignOut()">Sign out</button></div></div>
+  <div class="form-row full"><button class="btn" type="button" onclick="convoraCreateWorkspace()">Create my workspace</button><div class="footer-note">Sign-up may require email verification depending on your Supabase Auth settings. Workspace creation uses the SQL RPC included in this package. Do not use a service-role key here.</div></div>
+ </div><div id="authMessage" class="footer-note" aria-live="polite"></div></div>
+ <div class="panel"><div class="panel-head"><div><h3>Supabase backend</h3><div class="panel-sub">Database and authentication integration</div></div><span class="pill gray" id="supabaseConnectionBadge">Checking…</span></div>
+ <div class="form-grid"><div class="form-row"><label>Supabase project URL</label><input class="field" id="sbUrl" placeholder="https://your-project.supabase.co"></div><div class="form-row"><label>Supabase anon / publishable key</label><input class="field" id="sbKey" placeholder="Public client key (not service role)"></div><div class="form-row full"><div class="toolbar"><button class="btn gold" type="button" onclick="saveSettings()">Save connection settings</button><button class="btn" type="button" onclick="window.convoraLoadCloudData ? window.convoraLoadCloudData() : refreshConvoraAuth()">Test connection</button></div></div></div><div id="convoraDbStatus" class="footer-note" role="status" aria-live="polite" style="margin-top:12px;color:#d6b36a">Connection status will appear here after testing.</div><div class="footer-note">The URL and publishable/anon key are stored in this browser. Save them, then use Test connection. Sign in and create a workspace to enable cloud data. Never use a service-role key here.</div></div>
+ <div class="panel"><div class="panel-head"><div><h3>Business & owner profile</h3><div class="panel-sub">All fields are optional. You can fill them in later.</div></div><span class="pill">Your details</span></div><div class="form-grid" style="margin-top:14px">
+  <div class="form-row"><label>Business / workspace name</label><input class="field" id="profileBusiness" placeholder="Business name"></div>
+  <div class="form-row"><label>Owner / contact person</label><input class="field" id="profileOwner" placeholder="Full name"></div>
+  <div class="form-row"><label>Business email</label><input class="field" id="profileEmail" type="email" placeholder="you@example.com"></div>
+  <div class="form-row"><label>Business phone</label><input class="field" id="profilePhone" type="tel" placeholder="+91…"></div>
+  <div class="form-row"><label>Support email</label><input class="field" id="profileSupport" type="email" placeholder="support@example.com"></div>
+  <div class="form-row"><label>Website</label><input class="field" id="profileWebsite" type="url" placeholder="https://…"></div>
+  <div class="form-row full"><label>Business address</label><textarea class="field" id="profileAddress" placeholder="Street, area, city, state, PIN code"></textarea></div>
+  <div class="form-row"><label>GSTIN (optional)</label><input class="field" id="profileGstin" placeholder="If registered"></div>
+  <div class="form-row"><label>Timezone</label><select class="field" id="profileTimezone"><option>Asia/Kolkata</option><option>UTC</option></select></div>
+  <div class="form-row"><label>Privacy policy URL</label><input class="field" id="profilePrivacy" type="url" placeholder="https://…"></div>
+  <div class="form-row"><label>Terms of service URL</label><input class="field" id="profileTerms" type="url" placeholder="https://…"></div>
+  <div class="form-row full"><button class="btn gold" onclick="saveBusinessProfile()" type="button">Save business profile</button></div>
+ </div></div>
+ <div class="panel"><div class="panel-head"><div><h3>Provider setup details</h3><div class="panel-sub">Non-secret identifiers only. Fill these in when your accounts are ready.</div></div><span class="pill gray">Pending</span></div><div class="form-grid">
+  <div class="form-row"><label>Supabase project URL</label><input class="field" id="setupSupabaseUrl" type="url" placeholder="https://project.supabase.co"></div>
+  <div class="form-row"><label>WhatsApp Phone Number ID</label><input class="field" id="setupPhoneId" placeholder="Meta WhatsApp Phone Number ID"></div>
+  <div class="form-row"><label>WhatsApp Business Account ID</label><input class="field" id="setupWabaId" placeholder="WhatsApp Business Account ID"></div>
+  <div class="form-row"><label>Meta App ID</label><input class="field" id="setupMetaAppId" placeholder="Meta developer App ID"></div>
+  <div class="form-row"><label>Payment gateway</label><select class="field" id="setupPayment"><option value="">Choose later</option><option>Razorpay</option><option>Cashfree</option><option>Other</option></select></div>
+  <div class="form-row"><label>AI provider</label><select class="field" id="setupAI"><option value="">Choose later</option><option>OpenAI</option><option>Other</option></select></div>
+  <div class="form-row full"><button class="btn" type="button" onclick="saveProviderSetup()">Save non-secret setup details</button></div>
+ </div><div class="footer-note">Never enter passwords, permanent access tokens, API secret keys, payment secrets or Supabase service-role keys in this page. Those belong only in secure server-side environment variables.</div></div>
+</section>
+<div class="footer-note">CONVORA Upgrade 05 foundation · Live WhatsApp, AI, team invitations and payments require server-side deployment and provider approval.</div>
+</div>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('convora_'+k))??d}catch{return d}};
+const write=(k,v)=>localStorage.setItem('convora_'+k,JSON.stringify(v));
+let contacts=read('contacts',[
+ {name:'Aarav Sharma',phone:'+91 98765 43210',segment:'VIP customers',consent:'Opted in'},
+ {name:'Maya Singh',phone:'+91 87654 32109',segment:'New customers',consent:'Opted in'},
+ {name:'Rohan Das',phone:'+91 76543 21098',segment:'Leads',consent:'Opted in'},
+ {name:'Ananya Roy',phone:'+91 99887 76655',segment:'VIP customers',consent:'Opted in'}
+]);
+let campaigns=read('campaigns',[
+ {name:'New collection launch',audience:'VIP customers',message:'Discover our latest collection.',status:'Draft'},
+ {name:'Weekend special',audience:'All opted-in contacts',message:'A little something for your weekend.',status:'Draft'}
+]);
+let templates=read('templates',[
+ {name:'Welcome message',category:'Marketing',body:'Hello {{name}}, welcome to our community! Reply STOP to opt out.'},
+ {name:'Order update',category:'Utility',body:'Hi {{name}}, your order {{order_id}} has been updated.'},
+ {name:'Support follow-up',category:'Utility',body:'Hi {{name}}, is there anything else we can help you with?'}
+]);
+function toast(msg){let t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(window._toast);window._toast=setTimeout(()=>t.style.display='none',2600)}
+function toggleMenu(){$('sidebar').classList.toggle('open')}
+function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===page));$('crumb').textContent=page.charAt(0).toUpperCase()+page.slice(1);$('sidebar').classList.remove('open');if(page==='contacts')renderContacts();if(page==='campaigns')renderCampaigns();if(page==='templates')renderTemplates();if(page==='subscriptions')renderSubscription();if(page==='admin')renderAdmin();if(page==='chatbot')loadBotConfig();if(page==='inbox')renderInbox();if(page==='ads')renderAdDrafts();if(page==='settings')loadSettingsExtras()}
+document.querySelectorAll('.nav').forEach(n=>n.addEventListener('click',()=>go(n.dataset.page)));
+function renderContacts(){let q=($('contactSearch')?.value||'').toLowerCase();$('contactRows').innerHTML=contacts.filter(c=>(c.name+c.phone+c.segment).toLowerCase().includes(q)).map((c,i)=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.phone)}</td><td>${esc(c.segment)}</td><td><span class="pill green">${esc(c.consent)}</span></td><td><button class="btn small" onclick="removeContact(${i})">Remove</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No contacts found.</td></tr>';$('mContacts').textContent=(1284+contacts.length-4).toLocaleString()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addContact(){let name=prompt('Contact name:');if(!name)return;let phone=prompt('Phone number with country code:');if(!phone)return;let consent=confirm('Has this person explicitly opted in to receive WhatsApp messages?');if(!consent){toast('Contact not added: opt-in is required.');return}contacts.push({name,phone,segment:'New customers',consent:'Opted in'});write('contacts',contacts);renderContacts();toast('Contact added.')}
+function removeContact(i){if(confirm('Remove this contact?')){contacts.splice(i,1);write('contacts',contacts);renderContacts()}}
+function importCSV(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let lines=r.result.split(/\r?\n/).filter(Boolean);let added=0;lines.slice(1).forEach(line=>{let a=line.split(',').map(x=>x.trim().replace(/^"|"$/g,''));if(a[0]&&a[1]&&/opt.?in|yes|true/i.test(a[2]||'')){contacts.push({name:a[0],phone:a[1],segment:a[3]||'New customers',consent:'Opted in'});added++}});write('contacts',contacts);renderContacts();toast(added+' opted-in contacts imported.');e.target.value=''};r.readAsText(f)}
+function openCampaign(){$('campaignEditor').style.display='block';$('campaignEditor').scrollIntoView({behavior:'smooth'})}
+function closeCampaign(){$('campaignEditor').style.display='none';$('campaignForm').reset()}
+function saveCampaign(e){e.preventDefault();campaigns.unshift({name:$('campName').value,audience:$('campAudience').value,message:$('campMessage').value,status:'Draft'});write('campaigns',campaigns);renderCampaigns();closeCampaign();toast('Campaign saved as draft. No messages were sent.')}
+function renderCampaigns(){let q=($('campaignSearch')?.value||'').toLowerCase();$('campaignRows').innerHTML=campaigns.filter(c=>(c.name+c.audience).toLowerCase().includes(q)).map((c,i)=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.audience)}</td><td>${esc(c.message.slice(0,48))}${c.message.length>48?'…':''}</td><td><span class="pill">${esc(c.status)}</span></td><td><button class="btn small" onclick="previewCampaign(${i})">Preview</button> <button class="btn small" onclick="deleteCampaign(${i})">Delete</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No campaigns yet. Create your first draft.</td></tr>';$('mCampaigns').textContent=18+campaigns.length-2}
+function previewCampaign(i){alert('Campaign: '+campaigns[i].name+'\\nAudience: '+campaigns[i].audience+'\\n\\n'+campaigns[i].message+'\\n\\nStatus: '+campaigns[i].status+'\\n\\nPreview only — no message sent.')}
+function deleteCampaign(i){if(confirm('Delete this campaign draft?')){campaigns.splice(i,1);write('campaigns',campaigns);renderCampaigns()}}
+function renderTemplates(){$('templateGrid').innerHTML=templates.map((t,i)=>`<div class="template"><div class="eyebrow">${esc(t.category)}</div><h4>${esc(t.name)}</h4><p>${esc(t.body)}</p><button class="btn small" onclick="useTemplate(${i})">Use in campaign</button> <button class="btn small" onclick="deleteTemplate(${i})">Delete</button></div>`).join('')}
+function newTemplate(){let name=prompt('Template name:');if(!name)return;let body=prompt('Template text:');if(!body)return;templates.push({name,category:'Custom',body});write('templates',templates);renderTemplates();toast('Template saved.')}
+function useTemplate(i){go('campaigns');openCampaign();$('campName').value=templates[i].name+' campaign';$('campMessage').value=templates[i].body}
+function deleteTemplate(i){if(confirm('Delete this template?')){templates.splice(i,1);write('templates',templates);renderTemplates()}}
+function saveSettings(){let s={url:$('sbUrl').value.trim(),key:$('sbKey').value.trim()};write('settings',s);initConvoraSupabase();toast('Public client settings saved locally.');refreshConvoraAuth()}
+
+// Additional CONVORA workspace modules. All records in this build are browser-local demo data.
+let botConfig=read('bot_config',{name:'CONVORA Assistant',language:'Auto-detect',knowledge:'',instructions:'',handoff:true});
+let inboxRecords=read('inbox_records',[
+ {name:'Aarav Sharma',message:'Can you share the latest offer?',assignee:'Unassigned',status:'Open'},
+ {name:'Maya Singh',message:'Thank you, I received the order.',assignee:'Support team',status:'Pending'},
+ {name:'Rohan Das',message:'My issue is resolved.',assignee:'Support team',status:'Resolved'}
+]);
+let adDrafts=read('ad_drafts',[]);
+function saveBotConfig(){botConfig={name:$('botName').value.trim()||'CONVORA Assistant',language:$('botLanguage').value,knowledge:$('botKnowledge').value,instructions:$('botInstructions').value,handoff:$('botHandoff').checked};write('bot_config',botConfig);toast('Assistant settings saved locally. AI is not connected yet.')}
+function loadBotConfig(){if(!$('botName'))return;$('botName').value=botConfig.name;$('botLanguage').value=botConfig.language;$('botKnowledge').value=botConfig.knowledge;$('botInstructions').value=botConfig.instructions;$('botHandoff').checked=botConfig.handoff}
+function previewBotReply(){let q=$('botQuestion').value.trim();if(!q)return;let answer=/human|person|agent|support/i.test(q)&&botConfig.handoff?'I can pass this conversation to a team member. (Local preview only)':'Thanks for your message. This is a sample preview; connect an AI provider for a real generated answer.';$('botTranscript').innerHTML='<div><strong style="color:var(--gold2)">Customer</strong><p>'+esc(q)+'</p></div><div><strong style="color:var(--gold2)">'+esc(botConfig.name)+'</strong><p>'+esc(answer)+'</p></div>';$('botQuestion').value=''}
+function renderInbox(){if(!$('inboxRows'))return;let q=($('inboxSearch').value||'').toLowerCase(),f=$('inboxStatusFilter').value;let rows=inboxRecords.map((x,i)=>({...x,i})).filter(x=>(f==='All statuses'||x.status===f)&&(x.name+' '+x.message+' '+x.assignee).toLowerCase().includes(q));$('inboxRows').innerHTML=rows.map(x=>`<tr><td><strong>${esc(x.name)}</strong></td><td>${esc(x.message)}</td><td>${esc(x.assignee)}</td><td><span class="pill ${x.status==='Open'?'green':'gray'}">${esc(x.status)}</span></td><td><select class="field" style="padding:6px" onchange="changeInboxStatus(${x.i},this.value)"><option ${x.status==='Open'?'selected':''}>Open</option><option ${x.status==='Pending'?'selected':''}>Pending</option><option ${x.status==='Resolved'?'selected':''}>Resolved</option></select></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No conversations found.</td></tr>'}
+function changeInboxStatus(i,status){inboxRecords[i].status=status;write('inbox_records',inboxRecords);renderInbox();toast('Sample conversation updated.')}
+function showAdForm(){$('adFormPanel').style.display='block';$('adFormPanel').scrollIntoView({behavior:'smooth'})}
+function hideAdForm(){$('adFormPanel').style.display='none'}
+function saveAdDraft(e){e.preventDefault();let daily=Number($('adDailyBudget').value),days=Number($('adDuration').value);if(daily<=0||days<=0){toast('Enter a valid budget and duration.');return}adDrafts.unshift({title:$('adTitle').value.trim(),goal:$('adGoal').value,channel:$('adChannel').value,daily,days,target:$('adTarget').value,copy:$('adText').value,status:'Draft'});write('ad_drafts',adDrafts);renderAdDrafts();hideAdForm();e.target.reset();toast('Ad plan saved locally. Nothing was published.')}
+function deleteAdDraft(i){if(!confirm('Delete this ad draft?'))return;adDrafts.splice(i,1);write('ad_drafts',adDrafts);renderAdDrafts()}
+function renderAdDrafts(){if(!$('adDraftRows'))return;$('adDraftCount').textContent=adDrafts.length;$('adPlannedBudget').textContent='₹'+adDrafts.reduce((sum,a)=>sum+Number(a.daily)*Number(a.days),0).toLocaleString('en-IN');$('adDraftRows').innerHTML=adDrafts.map((a,i)=>`<tr><td><strong>${esc(a.title)}</strong><div class="muted">${esc(a.target||'Audience not specified')}</div></td><td>${esc(a.goal)}</td><td>${esc(a.channel)}</td><td>₹${Number(a.daily).toLocaleString('en-IN')}</td><td>₹${(Number(a.daily)*Number(a.days)).toLocaleString('en-IN')} / ${a.days} days</td><td><span class="pill gray">${esc(a.status)}</span></td><td><button class="btn small" onclick="deleteAdDraft(${i})">Delete</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">No advertising drafts saved.</td></tr>'}
+function saveBusinessProfile(){let p={business:$('profileBusiness').value.trim(),owner:$('profileOwner').value.trim(),email:$('profileEmail').value.trim(),phone:$('profilePhone').value.trim(),support:$('profileSupport').value.trim(),website:$('profileWebsite').value.trim(),address:$('profileAddress').value.trim(),gstin:$('profileGstin').value.trim(),timezone:$('profileTimezone').value,privacy:$('profilePrivacy').value.trim(),terms:$('profileTerms').value.trim()};write('business_profile',p);toast('Business profile saved in this browser.')}
+function saveProviderSetup(){let p={supabaseUrl:$('setupSupabaseUrl').value.trim(),phoneId:$('setupPhoneId').value.trim(),wabaId:$('setupWabaId').value.trim(),metaAppId:$('setupMetaAppId').value.trim(),payment:$('setupPayment').value,ai:$('setupAI').value};write('provider_setup',p);toast('Non-secret setup details saved locally.')}
+function loadSettingsExtras(){let p=read('business_profile',{}),map={profileBusiness:'business',profileOwner:'owner',profileEmail:'email',profilePhone:'phone',profileSupport:'support',profileWebsite:'website',profileAddress:'address',profileGstin:'gstin',profileTimezone:'timezone',profilePrivacy:'privacy',profileTerms:'terms'};Object.entries(map).forEach(([id,k])=>{let el=$(id);if(el)el.value=p[k]||(k==='timezone'?'Asia/Kolkata':'')});let d=read('provider_setup',{}),m={setupSupabaseUrl:'supabaseUrl',setupPhoneId:'phoneId',setupWabaId:'wabaId',setupMetaAppId:'metaAppId',setupPayment:'payment',setupAI:'ai'};Object.entries(m).forEach(([id,k])=>{let el=$(id);if(el)el.value=d[k]||''})}
+
+// Subscription prototype: browser-local only. Replace with authenticated server/database before launch.
+const defaultPlans = {
+ starter:{name:'Starter',monthly:499,annual:4990,contacts:500,messages:1000,aiReplies:500,users:1,workflows:5,features:['1 WhatsApp number','Basic CRM & customer labels','Basic campaign reports','Email support']},
+ growth:{name:'Growth',monthly:999,annual:9990,contacts:5000,messages:5000,aiReplies:3000,users:5,workflows:20,features:['1 WhatsApp number','Advanced CRM & segmentation','Team inbox and assignment','Campaign scheduling','Advertising management','Analytics dashboard','Priority email support']},
+ pro:{name:'Pro',monthly:1999,annual:19990,contacts:20000,messages:20000,aiReplies:10000,users:15,workflows:100,features:['3 WhatsApp numbers','Advanced CRM & segmentation','Team roles and permissions','Advanced campaign scheduling','Advertising performance reports','Advanced analytics & exports','Priority support']}
+};
+let planConfig=read('plan_config',defaultPlans);
+let billingPeriod=read('billing_period','monthly');
+let activePlan=read('active_plan','starter');
+let usage=read('usage',{contacts:126,messages:240,aiReplies:85,workflows:2});
+let billingHistory=read('billing_history',[]);
+let demoCustomers=read('demo_customers',[
+ {name:'Aarav Sharma',plan:'growth',billing:'monthly',status:'Trial'},
+ {name:'Maya Singh',plan:'starter',billing:'annual',status:'Active'},
+ {name:'Rohan Das',plan:'pro',billing:'monthly',status:'Past due'}
+]);
+function saveLocal(k,v){write(k,v)}
+function setBilling(period){billingPeriod=period;saveLocal('billing_period',period);$('monthlyToggle').classList.toggle('active',period==='monthly');$('annualToggle').classList.toggle('active',period==='annual');renderSubscriptionPlans()}
+function money(n){return '₹'+Number(n).toLocaleString('en-IN')}
+function renderSubscriptionPlans(){
+ const current=planConfig[activePlan]||planConfig.starter;
+ $('subscriptionPlanGrid').innerHTML=Object.entries(planConfig).map(([key,p])=>{
+  const price=billingPeriod==='annual'?p.annual:p.monthly;
+  const suffix=billingPeriod==='annual'?'/ year':'/ month';
+  const isCurrent=key===activePlan;
+  return `<div class="price-card ${key==='growth'?'featured':''}">
+   ${key==='growth'?'<span class="pill">BEST VALUE</span>':''}
+   <h3 style="margin:10px 0 0">${esc(p.name)}</h3>
+   <div class="price">${money(price)} <small>${suffix}</small></div>
+   <div class="muted" style="font-size:11px">${billingPeriod==='annual'?'Equivalent to '+money(Math.round(price/12))+' per month, billed annually':'Billed monthly'}</div>
+   <ul class="feature-list"><li>${p.contacts.toLocaleString('en-IN')} contacts</li><li>${p.messages.toLocaleString('en-IN')} campaign messages/month</li><li>${p.aiReplies.toLocaleString('en-IN')} AI replies/month</li><li>${p.users} team user${p.users===1?'':'s'}</li><li>${p.workflows} automation workflows</li>${p.features.map(f=>'<li>'+esc(f)+'</li>').join('')}</ul>
+   <button class="btn ${isCurrent?'':'gold'}" style="width:100%" onclick="selectPlan('${key}')">${isCurrent?'Current demo plan':'Select '+esc(p.name)}</button>
+  </div>`;
+ }).join('');
+}
+function selectPlan(key){
+ if(!planConfig[key])return;
+ const p=planConfig[key];const price=billingPeriod==='annual'?p.annual:p.monthly;
+ if(!confirm('Switch the local demo workspace to '+p.name+' ('+money(price)+' '+(billingPeriod==='annual'?'per year':'per month')+')? No payment will be taken.'))return;
+ activePlan=key;saveLocal('active_plan',key);
+ billingHistory.unshift({date:new Date().toLocaleDateString('en-IN'),description:p.name+' plan selected ('+billingPeriod+')',amount:'₹0',status:'Demo selection'});
+ saveLocal('billing_history',billingHistory);renderSubscription();toast('Demo plan updated. No payment was processed.');
+}
+function renderUsage(){
+ const p=planConfig[activePlan]||planConfig.starter;
+ const items=[['contacts','Contacts',p.contacts],['messages','Campaign messages',p.messages],['aiReplies','AI replies',p.aiReplies],['workflows','Automation workflows',p.workflows]];
+ $('usageMeters').innerHTML=items.map(([k,label,limit])=>{
+  const used=Number(usage[k]||0),pct=Math.min(100,Math.round(used/Math.max(1,limit)*100));
+  return `<div class="usage-item"><div class="usage-head"><strong>${label}</strong><span>${used.toLocaleString('en-IN')} / ${limit.toLocaleString('en-IN')}</span></div><div class="meter"><span style="width:${pct}%"></span></div><small class="muted">${pct}% of plan allowance used</small></div>`;
+ }).join('');
+}
+function addUsage(key,amount){
+ const p=planConfig[activePlan]||planConfig.starter;
+ const limits={contacts:p.contacts,messages:p.messages,aiReplies:p.aiReplies,workflows:p.workflows};
+ usage[key]=Math.min(limits[key],Number(usage[key]||0)+amount);saveLocal('usage',usage);renderUsage();
+ if(usage[key]>=limits[key])toast('Demo limit reached. Upgrade the plan to increase this allowance.');else toast('Demo usage updated.');
+}
+function resetUsage(){if(!confirm('Reset all demo usage counters?'))return;usage={contacts:0,messages:0,aiReplies:0,workflows:0};saveLocal('usage',usage);renderUsage()}
+function renderBillingHistory(){
+ $('billingHistoryRows').innerHTML=billingHistory.length?billingHistory.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.description)}</td><td>${esc(x.amount)}</td><td><span class="pill gray">${esc(x.status)}</span></td></tr>`).join(''):'<tr><td colspan="4" class="empty">No billing records. Selecting a demo plan creates a ₹0 preview entry only.</td></tr>';
+}
+function renderAdmin(){
+ $('adminPlanRows').innerHTML=Object.entries(planConfig).map(([key,p])=>`<tr><td><strong>${esc(p.name)}</strong></td>
+ <td><input class="table-input" type="number" min="1" id="price_${key}" value="${p.monthly}"></td>
+ <td><input class="table-input" type="number" min="1" id="annual_${key}" value="${p.annual}"></td>
+ <td><input class="table-input" type="number" min="1" id="contacts_${key}" value="${p.contacts}"></td>
+ <td><input class="table-input" type="number" min="1" id="messages_${key}" value="${p.messages}"></td>
+ <td><input class="table-input" type="number" min="1" id="ai_${key}" value="${p.aiReplies}"></td>
+ <td><input class="table-input" type="number" min="1" id="users_${key}" value="${p.users}"></td>
+ <td><input class="table-input" type="number" min="1" id="flows_${key}" value="${p.workflows}"></td></tr>`).join('');
+ $('adminCustomerRows').innerHTML=demoCustomers.map((c,i)=>`<tr><td>${esc(c.name)}</td><td>${esc(planConfig[c.plan]?.name||c.plan)}</td><td>${esc(c.billing)}</td><td><span class="pill ${c.status==='Active'?'green':'gray'}">${esc(c.status)}</span></td><td><select class="field" style="padding:6px" onchange="setDemoCustomerStatus(${i},this.value)"><option ${c.status==='Active'?'selected':''}>Active</option><option ${c.status==='Trial'?'selected':''}>Trial</option><option ${c.status==='Suspended'?'selected':''}>Suspended</option><option ${c.status==='Past due'?'selected':''}>Past due</option><option ${c.status==='Cancelled'?'selected':''}>Cancelled</option></select></td></tr>`).join('');
+}
+function saveAdminPlans(){
+ for(const key of Object.keys(planConfig)){
+  const fields={monthly:'price_',annual:'annual_',contacts:'contacts_',messages:'messages_',aiReplies:'ai_',users:'users_',workflows:'flows_'};
+  for(const [prop,prefix] of Object.entries(fields)){
+   const val=Number($(prefix+key).value);if(!Number.isFinite(val)||val<1){toast('Please enter valid positive limits and prices.');return}planConfig[key][prop]=val;
+  }
+ }
+ saveLocal('plan_config',planConfig);renderSubscription();renderAdmin();toast('Plan settings saved in this browser only.');
+}
+function setDemoCustomerStatus(i,status){demoCustomers[i].status=status;saveLocal('demo_customers',demoCustomers);renderAdmin();toast('Demo customer status updated.')}
+function addDemoCustomer(){const name=prompt('Demo customer name:');if(!name)return;demoCustomers.push({name,plan:'starter',billing:'monthly',status:'Trial'});saveLocal('demo_customers',demoCustomers);renderAdmin()}
+function renderSubscription(){renderSubscriptionPlans();renderUsage();renderBillingHistory()}
+
+// Initialize only after subscription plan data and functions are defined.
+(function init(){let s=read('settings',{});$('sbUrl').value=s.url||'';$('sbKey').value=s.key||'';renderContacts();renderCampaigns();renderTemplates();renderSubscription();renderAdmin();loadBotConfig();renderInbox();renderAdDrafts();loadSettingsExtras()})();
+
+</script><script>
+function initConvoraSupabase() {
+  try {
+    const savedSettings = JSON.parse(localStorage.getItem("convora_settings") || "{}");
+    const projectUrl = (savedSettings.url || "").trim();
+    const publishableKey = (savedSettings.key || "").trim();
+    if (!window.supabase || typeof window.supabase.createClient !== "function") {
+      console.error("CONVORA: Supabase library did not load."); return null;
+    }
+    if (!projectUrl || !publishableKey) return null;
+    if (window.convoraSupabase && window.convoraSupabase.supabaseUrl === projectUrl) return window.convoraSupabase;
+    window.convoraSupabase = window.supabase.createClient(projectUrl, publishableKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    return window.convoraSupabase;
+  } catch (error) { console.error("CONVORA Supabase init error", error); return null; }
+}
+async function refreshConvoraAuth(){
+ const el=document.getElementById('authState'); if(!el)return;
+ const client=initConvoraSupabase(); if(!client){el.textContent='Not configured';return;}
+ const {data,error}=await client.auth.getSession();
+ if(error){el.textContent='Auth unavailable';return;}
+ el.textContent=data.session?'Signed in':'Not signed in';
+ if(data.session){const m=document.getElementById('authMessage');if(m)m.textContent='Signed in as '+data.session.user.email;}
+}
+function authFeedback(message,isError=false){const el=document.getElementById('authMessage');if(el){el.textContent=message;el.style.color=isError?'#ef7777':'#64d6a8';}}
+async function convoraSignUp(){
+ const c=initConvoraSupabase();if(!c){authFeedback('Add and save the Supabase project URL and publishable key first.',true);return;}
+ const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value,full_name=document.getElementById('authFullName').value.trim();
+ if(!email||password.length<8){authFeedback('Enter a valid email and a password of at least 8 characters.',true);return;}
+ const {data,error}=await c.auth.signUp({email,password,options:{data:{full_name}}});
+ if(error){authFeedback(error.message,true);return;}
+ authFeedback(data.session?'Account created and signed in. Now create your workspace.':'Sign-up submitted. Check your email to verify the account, then sign in.');await refreshConvoraAuth();
+}
+async function convoraSignIn(){
+ const c=initConvoraSupabase();if(!c){authFeedback('Configure Supabase first.',true);return;}
+ const {data,error}=await c.auth.signInWithPassword({email:document.getElementById('authEmail').value.trim(),password:document.getElementById('authPassword').value});
+ if(error){authFeedback(error.message,true);return;}authFeedback('Signed in successfully. You can now create your workspace.');await refreshConvoraAuth();
+}
+async function convoraSignOut(){const c=initConvoraSupabase();if(!c){authFeedback('Configure Supabase first.',true);return;}const {error}=await c.auth.signOut();if(error){authFeedback(error.message,true);return;}authFeedback('Signed out.');await refreshConvoraAuth();}
+async function convoraCreateWorkspace(){
+ const c=initConvoraSupabase();if(!c){authFeedback('Configure Supabase first.',true);return;}
+ const {data:sessionData,error:sessionError}=await c.auth.getSession();if(sessionError||!sessionData.session){authFeedback('Sign in first. If email verification is enabled, verify your email before signing in.',true);return;}
+ const workspace_name=document.getElementById('authWorkspaceName').value.trim();if(!workspace_name){authFeedback('Enter a workspace name.',true);return;}
+ const {data,error}=await c.rpc('create_workspace_for_current_user',{workspace_name});if(error){authFeedback(error.message+' Make sure you have run supabase-auth-workspace.sql.',true);return;}
+ authFeedback('Workspace created successfully. Workspace ID: '+data); 
+}
+(function initSupabaseClient(){initConvoraSupabase();refreshConvoraAuth();})();
+</script>
+
+<script>
+/* CONVORA Upgrade 04: authenticated workspace-scoped persistence for Contacts,
+   Campaign drafts and Chatbot settings. Provider sending/AI execution is not enabled. */
+(function(){
+  const $c = id => document.getElementById(id);
+  let remoteWorkspaceId = null, remoteUserId = null, remoteReady = false, remoteBusy = false;
+  function dbToast(msg){ if(typeof toast==='function') toast(msg); }
+  function dbClient(){ return typeof initConvoraSupabase==='function' ? initConvoraSupabase() : null; }
+  function dbStatus(message, bad=false){
+    const badge=$c('supabaseConnectionBadge');
+    if(badge){
+      const configured=!!dbClient();
+      const connected=message.includes('Cloud connected');
+      const needsSetup=message.includes('Sign in')||message.includes('No workspace');
+      badge.textContent=bad?'Connection error':(!configured?'Not configured':(connected?'Cloud connected':(needsSetup?'Configured · Sign-in needed':'Checking')));
+      badge.className='pill '+(bad?'red':(connected?'green':'gray'));
+    }
+    let el=$c('convoraDbStatus');
+    if(!el){
+      const panel=$c('supabaseConnectionBadge')?.closest('.panel');
+      if(panel){el=document.createElement('div');el.id='convoraDbStatus';el.className='footer-note';el.setAttribute('role','status');el.setAttribute('aria-live','polite');panel.appendChild(el);}
+    }
+    if(el){el.textContent=message;el.style.color=bad?'#ef7777':'#d6b36a';}
+  }
+  async function getWorkspace(c){
+    const {data:{session},error:se}=await c.auth.getSession();
+    if(se) throw se;
+    if(!session) throw new Error('Sign in through Settings & API first.');
+    remoteUserId=session.user.id;
+    const {data,error}=await c.from('workspace_members')
+      .select('workspace_id,role').eq('user_id',session.user.id).limit(1).maybeSingle();
+    if(error) throw error;
+    if(!data) throw new Error('No workspace found. Sign in and create your workspace in Settings & API.');
+    remoteWorkspaceId=data.workspace_id;
+    return remoteWorkspaceId;
+  }
+  async function ensureBotRow(c,wid){
+    const {data,error}=await c.from('chatbot_settings').select('*').eq('workspace_id',wid).maybeSingle();
+    if(error) throw error;
+    if(data) return data;
+    const cfg=window.botConfig || {name:'CONVORA Assistant',language:'Auto-detect',knowledge:'',instructions:'',handoff:true};
+    const row={workspace_id:wid,assistant_name:cfg.name||'CONVORA Assistant',language:cfg.language||'Auto-detect',
+      knowledge_text:cfg.knowledge||'',instructions:cfg.instructions||'',human_handoff:cfg.handoff!==false,enabled:false};
+    const ins=await c.from('chatbot_settings').insert(row).select().single();
+    if(ins.error) throw ins.error; return ins.data;
+  }
+  async function loadRemote(){
+    if(remoteBusy)return; remoteBusy=true;
+    try{
+      const c=dbClient(); if(!c){remoteReady=false;dbStatus('Backend not configured. Add Supabase URL and publishable key in Settings & API.');return;}
+      const {data:{session},error}=await c.auth.getSession(); if(error)throw error;
+      if(!session){remoteReady=false;remoteWorkspaceId=null;dbStatus('Supabase configured · Sign in and create a workspace to enable cloud data.');return;}
+      const wid=await getWorkspace(c);
+      const [ct,ca,bot]=await Promise.all([
+        c.from('contacts').select('id,name,phone_e164,segment,whatsapp_opt_in').eq('workspace_id',wid).order('created_at',{ascending:false}),
+        c.from('campaigns').select('id,name,audience_filter,message_body,status').eq('workspace_id',wid).order('created_at',{ascending:false}),
+        ensureBotRow(c,wid)
+      ]);
+      if(ct.error)throw ct.error;if(ca.error)throw ca.error;
+      contacts=ct.data.map(x=>({id:x.id,name:x.name,phone:x.phone_e164,segment:x.segment||'',consent:x.whatsapp_opt_in?'Opted in':'Not opted in'}));
+      campaigns=ca.data.map(x=>({id:x.id,name:x.name,audience:typeof x.audience_filter==='string'?x.audience_filter:(x.audience_filter?.label||'Custom audience'),message:x.message_body||'',status:(x.status||'draft').replace(/^./,s=>s.toUpperCase())}));
+      const botRow=(bot&&bot.data)||{};
+      botConfig={name:botRow.assistant_name||'CONVORA Assistant',language:botRow.language||'Auto-detect',knowledge:botRow.knowledge_text||'',instructions:botRow.instructions||'',handoff:botRow.human_handoff!==false};
+      remoteReady=true;
+      if(typeof renderContacts==='function')renderContacts();
+      if(typeof renderCampaigns==='function')renderCampaigns();
+      if(typeof loadBotConfig==='function')loadBotConfig();
+      dbStatus('Cloud connected · Workspace data is being saved to Supabase.');
+    }catch(e){remoteReady=false;dbStatus('Cloud connection: '+(e.message||'Unable to load workspace data'),true);console.error('CONVORA cloud load',e);}
+    finally{remoteBusy=false;}
+  }
+  async function requireCloud(){
+    if(!remoteReady) await loadRemote();
+    if(!remoteReady) throw new Error('Cloud data is not ready. Configure Supabase, sign in and create a workspace first.');
+    return {c:dbClient(),wid:remoteWorkspaceId};
+  }
+  // Preserve local mode until the owner has configured Supabase and joined a workspace.
+  window.convoraLoadCloudData=loadRemote;
+  window.convoraTestConnection=loadRemote;
+  window.addEventListener('load',()=>setTimeout(loadRemote,700));
+  window.addEventListener('focus',()=>{if(!remoteBusy)setTimeout(loadRemote,250)});
+  const oldSaveSettings=window.saveSettings;
+  window.saveSettings=function(){if(oldSaveSettings)oldSaveSettings();setTimeout(loadRemote,500);};
+  const oldSignIn=window.convoraSignIn, oldSignUp=window.convoraSignUp, oldCreate=window.convoraCreateWorkspace;
+  if(oldSignIn)window.convoraSignIn=async function(){await oldSignIn();setTimeout(loadRemote,700)};
+  if(oldSignUp)window.convoraSignUp=async function(){await oldSignUp();setTimeout(loadRemote,700)};
+  if(oldCreate)window.convoraCreateWorkspace=async function(){await oldCreate();setTimeout(loadRemote,900)};
+
+  window.addContact=async function(){
+    const name=prompt('Contact name:');if(!name)return;
+    const phone=prompt('Phone number in international format, e.g. +919876543210:');if(!phone)return;
+    const consent=confirm('Has this person explicitly opted in to receive WhatsApp messages?');
+    if(!consent){dbToast('Contact not added: WhatsApp opt-in is required.');return;}
+    const segment='New customers';
+    try{
+      if(remoteReady){
+        const {c,wid}=await requireCloud();
+        const {data:{session}}=await c.auth.getSession();
+        const {error}=await c.from('contacts').insert({workspace_id:wid,name:name.trim(),phone_e164:phone.replace(/[\\s()-]/g,''),segment,whatsapp_opt_in:true,opt_in_source:'manual_entry',opted_in_at:new Date().toISOString()});
+        if(error)throw error;
+        await loadRemote();dbToast('Contact saved to your Supabase workspace.');
+      }else{contacts.push({name,phone,segment,consent:'Opted in'});write('contacts',contacts);renderContacts();dbToast('Saved locally. Configure Supabase to sync across devices.');}
+    }catch(e){dbToast(e.message||'Could not save contact.');}
+  };
+  window.removeContact=async function(i){
+    if(!confirm('Remove this contact?'))return;
+    const item=contacts[i];
+    try{
+      if(remoteReady&&item?.id){const {c}=await requireCloud();const {error}=await c.from('contacts').delete().eq('id',item.id);if(error)throw error;await loadRemote();}
+      else{contacts.splice(i,1);write('contacts',contacts);renderContacts();}
+    }catch(e){dbToast(e.message||'Could not remove contact.');}
+  };
+  window.importCSV=function(e){
+    const f=e.target.files[0];if(!f)return;const r=new FileReader();
+    r.onload=async()=>{
+      const lines=String(r.result).split(/\\r?\\n/).filter(Boolean);const rows=[];
+      lines.slice(1).forEach(line=>{const a=line.split(',').map(x=>x.trim().replace(/^"|"$/g,''));if(a[0]&&a[1]&&/opt.?in|yes|true/i.test(a[2]||''))rows.push({name:a[0],phone:a[1],segment:a[3]||'New customers',consent:'Opted in'});});
+      try{
+        if(remoteReady){
+          const {c,wid}=await requireCloud();
+          const payload=rows.map(x=>({workspace_id:wid,name:x.name,phone_e164:x.phone.replace(/[\\s()-]/g,''),segment:x.segment,whatsapp_opt_in:true,opt_in_source:'csv_import',opted_in_at:new Date().toISOString()}));
+          if(payload.length){const {error}=await c.from('contacts').upsert(payload,{onConflict:'workspace_id,phone_e164'});if(error)throw error;}
+          await loadRemote();dbToast(rows.length+' opted-in contacts synced to Supabase.');
+        }else{contacts.push(...rows);write('contacts',contacts);renderContacts();dbToast(rows.length+' opted-in contacts imported locally.');}
+      }catch(err){dbToast(err.message||'CSV import failed.');}
+      e.target.value='';
+    };r.readAsText(f);
+  };
+  window.saveCampaign=async function(e){
+    e.preventDefault();
+    const item={name:$c('campName').value.trim(),audience:$c('campAudience').value,message:$c('campMessage').value,status:'draft'};
+    if(!item.name||!item.message){dbToast('Enter a campaign name and message.');return;}
+    try{
+      if(remoteReady){
+        const {c,wid}=await requireCloud();
+        const {data:{session}}=await c.auth.getSession();
+        const {error}=await c.from('campaigns').insert({workspace_id:wid,name:item.name,audience_filter:{label:item.audience},message_body:item.message,status:'draft',created_by:session.user.id});
+        if(error)throw error;await loadRemote();dbToast('Campaign draft saved to Supabase. No messages were sent.');
+      }else{campaigns.unshift(item);write('campaigns',campaigns);renderCampaigns();dbToast('Campaign saved locally. No messages were sent.');}
+      closeCampaign();
+    }catch(err){dbToast(err.message||'Could not save campaign.');}
+  };
+  window.deleteCampaign=async function(i){
+    if(!confirm('Delete this campaign draft?'))return;
+    try{
+      const item=campaigns[i];
+      if(remoteReady&&item?.id){const {c}=await requireCloud();const {error}=await c.from('campaigns').delete().eq('id',item.id);if(error)throw error;await loadRemote();}
+      else{campaigns.splice(i,1);write('campaigns',campaigns);renderCampaigns();}
+    }catch(e){dbToast(e.message||'Could not delete campaign.');}
+  };
+  window.saveBotConfig=async function(){
+    botConfig={name:$c('botName').value.trim()||'CONVORA Assistant',language:$c('botLanguage').value,knowledge:$c('botKnowledge').value,instructions:$c('botInstructions').value,handoff:$c('botHandoff').checked};
+    try{
+      if(remoteReady){
+        const {c,wid}=await requireCloud();
+        const {error}=await c.from('chatbot_settings').upsert({workspace_id:wid,assistant_name:botConfig.name,language:botConfig.language,knowledge_text:botConfig.knowledge,instructions:botConfig.instructions,human_handoff:botConfig.handoff,enabled:false},{onConflict:'workspace_id'});
+        if(error)throw error;dbToast('Chatbot configuration saved to Supabase. AI replies remain disabled until a server-side AI provider is configured.');
+      }else{write('bot_config',botConfig);dbToast('Saved locally. Configure Supabase to sync this setting.');}
+    }catch(e){dbToast(e.message||'Could not save chatbot settings.');}
+  };
+})();
+</script>
+
+<script>
+let convoraInstallPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();convoraInstallPrompt=e;});
+async function installConvoraApp(){
+ if(convoraInstallPrompt){convoraInstallPrompt.prompt();await convoraInstallPrompt.userChoice;convoraInstallPrompt=null;return;}
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ alert(ios?'To install CONVORA: open this site in Safari, tap Share, then Add to Home Screen.':'Open your browser menu and choose Install app or Add to Home screen.');
+}
+if('serviceWorker' in navigator && location.protocol!=='file:') addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.warn));
+</script>
+</body></html>

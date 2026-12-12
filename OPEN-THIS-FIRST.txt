@@ -1,0 +1,15 @@
+CONVORA — EASY SETUP
+
+START HERE. You do not need to search for a file with a long name.
+
+1. Extract this ZIP.
+2. Open the extracted folder.
+3. The website file is index.html. Double-click it only to preview the front end on your computer.
+4. To publish it using GitHub Pages, follow START-HERE-GITHUB-PAGES.md. Upload the CONTENTS of this folder to the ROOT of your GitHub repository.
+5. For the Supabase permission repair, open CONVORA-client-permissions-fix.sql, copy all its SQL, and run it in Supabase SQL Editor while signed in as the project owner.
+6. After publishing, open the live website, save the Supabase project URL and browser-safe anon/publishable key, sign in, create a workspace, and run Test connection.
+
+IMPORTANT HONEST LIMITATION:
+This package is a front-end and integration foundation, not a fully production-ready commercial WhatsApp SaaS. Live WhatsApp sending, AI replies, payment collection, subscription enforcement, invitations, and production operations still need server-side deployment, provider credentials/approval, correct database Row Level Security policies, and end-to-end testing. GitHub Pages makes the front end public. Never upload service-role keys, WhatsApp tokens, payment secrets, passwords, or customer data.
+
+If the Supabase test still fails, copy the detailed error displayed in the app. Do not run random SQL scripts.

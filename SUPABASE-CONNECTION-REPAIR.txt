@@ -1,0 +1,11 @@
+CONVORA Supabase connection repair
+
+1. Open Supabase Dashboard > SQL Editor > New query.
+2. Open CONVORA-client-permissions-fix.sql from this package, copy its full contents, and Run it.
+3. Replace the currently hosted app files with the contents of this package, or use CONVORA-Supabase-Fix.html as the updated single-page app if your deployment uses one HTML file.
+4. Open the app, refresh, then Settings & API > Supabase backend > Test connection.
+5. The exact status/error now appears directly inside the Supabase backend panel.
+
+Security: this script grants table privileges only to the authenticated role. Existing Row Level Security policies remain enabled and continue to restrict rows. It does not grant anon access, expose a service-role key, or activate WhatsApp sending, AI, or billing.
+
+Important: this package cannot execute SQL against your private Supabase project or publish files to your hosting account. Those two actions require access to your accounts. Do not share your service-role key or password.

@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "CONVORA India",
+  "short_name": "CONVORA",
+  "description": "WhatsApp business growth and automation for Indian businesses.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "lang": "en-IN",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./assets/convora-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/convora-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

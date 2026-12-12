@@ -1,0 +1,20 @@
+{
+  "name": "convora-india",
+  "version": "0.6.0",
+  "private": true,
+  "scripts": {
+    "serve": "npx serve .",
+    "cap:sync": "npx cap sync",
+    "android:add": "npx cap add android",
+    "ios:add": "npx cap add ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/ios": "^7.4.3",
+    "serve": "^14.2.4"
+  }
+}

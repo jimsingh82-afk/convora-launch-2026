@@ -65,10 +65,10 @@ button,.nav,.field{touch-action:manipulation}input,select,textarea{font-size:16p
  <a class="nav" data-page="subscriptions"><span class="ico">◇</span> Subscriptions</a>
  <a class="nav" data-page="admin"><span class="ico">♜</span> Admin controls</a>
  <a class="nav" data-page="settings"><span class="ico">⚙</span> Settings & API</a>
- <div class="side-bottom"><div class="plan"><strong>Workspace preview</strong><p>Local demo mode · Data stays in this browser</p><button class="btn small" onclick="go('settings')">Connect WhatsApp →</button></div></div>
+ <div class="side-bottom"><div class="plan"><strong>Workspace preview</strong><p id="convoraWorkspaceStatus">Checking cloud connection…</p><button class="btn small" onclick="go('settings')">Connect WhatsApp →</button></div></div>
 </aside>
 <main class="main">
-<header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="btn mobile-menu" onclick="toggleMenu()">☰</button><div class="crumb">Workspace <span style="color:#514d45">/</span> <b id="crumb">Overview</b></div></div><div class="top-right"><span class="status">● Local demo mode</span><div class="avatar">A</div></div></header>
+<header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="btn mobile-menu" onclick="toggleMenu()">☰</button><div class="crumb">Workspace <span style="color:#514d45">/</span> <b id="crumb">Overview</b></div></div><div class="top-right"><span class="status" id="convoraTopStatus">● Checking cloud…</span><div class="avatar">A</div></div></header>
 <div class="content">
 <section class="page active" id="overview">
  <div class="welcome"><div><div class="eyebrow">THURSDAY, YOUR GROWTH STARTS HERE</div><h1>Good evening, Admin.</h1><div class="muted">Your customer conversations, beautifully organized.</div></div><button class="btn gold" onclick="go('campaigns');openCampaign()">＋ Create campaign</button></div>
@@ -95,7 +95,7 @@ button,.nav,.field{touch-action:manipulation}input,select,textarea{font-size:16p
 <section class="page" id="contacts">
  <div class="welcome"><div><div class="eyebrow">AUDIENCE MANAGEMENT</div><h1>Contacts</h1><div class="muted">Manage your opted-in customer audience.</div></div><button class="btn gold" onclick="document.getElementById('csvFile').click()">↑ Import CSV</button></div>
  <div class="panel"><div class="toolbar"><input class="field search" id="contactSearch" placeholder="Search name or phone…" oninput="renderContacts()"><button class="btn" onclick="addContact()">＋ Add contact</button><input type="file" id="csvFile" accept=".csv,text/csv" hidden onchange="importCSV(event)"></div>
- <div class="table-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Segment</th><th>Consent</th><th></th></tr></thead><tbody id="contactRows"></tbody></table></div><div class="footer-note">Only message people who have given valid WhatsApp opt-in. Imported data is stored locally in this browser.</div></div>
+ <div class="table-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Segment</th><th>Consent</th><th></th></tr></thead><tbody id="contactRows"></tbody></table></div><div class="footer-note">Only message people who have given valid WhatsApp opt-in. <span id="convoraContactsStorageNote">Checking where contact data is stored…</span></div></div>
 </section>
 
 <section class="page" id="campaigns">
@@ -483,6 +483,13 @@ async function convoraCreateWorkspace(){
       if(panel){el=document.createElement('div');el.id='convoraDbStatus';el.className='footer-note';el.setAttribute('role','status');el.setAttribute('aria-live','polite');panel.appendChild(el);}
     }
     if(el){el.textContent=message;el.style.color=bad?'#ef7777':'#d6b36a';}
+    const top=$c('convoraTopStatus'), side=$c('convoraWorkspaceStatus'), note=$c('convoraContactsStorageNote');
+    const cloud=message.includes('Cloud connected');
+    const configured=!!dbClient();
+    const label=cloud?'● Cloud connected':(bad?'● Connection error':(configured?'● Supabase needs attention':'● Local demo mode'));
+    if(top)top.textContent=label;
+    if(side)side.textContent=cloud?'Cloud workspace · Data syncs with Supabase':(configured?'Supabase configured · Sign in/check connection':'Local demo mode · Data stays in this browser');
+    if(note)note.textContent=cloud?'Contact data is loaded from and saved to your Supabase workspace.':(configured?'Cloud is not confirmed. Contact changes will be blocked until connection succeeds.':'Demo contacts are stored locally in this browser.');
   }
   async function getWorkspace(c){
     const {data:{session},error:se}=await c.auth.getSession();
@@ -521,7 +528,7 @@ async function convoraCreateWorkspace(){
       if(ct.error)throw ct.error;if(ca.error)throw ca.error;
       contacts=ct.data.map(x=>({id:x.id,name:x.name,phone:x.phone_e164,segment:x.segment||'',consent:x.whatsapp_opt_in?'Opted in':'Not opted in'}));
       campaigns=ca.data.map(x=>({id:x.id,name:x.name,audience:typeof x.audience_filter==='string'?x.audience_filter:(x.audience_filter?.label||'Custom audience'),message:x.message_body||'',status:(x.status||'draft').replace(/^./,s=>s.toUpperCase())}));
-      const botRow=(bot&&bot.data)||{};
+      const botRow=bot||{};
       botConfig={name:botRow.assistant_name||'CONVORA Assistant',language:botRow.language||'Auto-detect',knowledge:botRow.knowledge_text||'',instructions:botRow.instructions||'',handoff:botRow.human_handoff!==false};
       remoteReady=true;
       if(typeof renderContacts==='function')renderContacts();
@@ -555,7 +562,7 @@ async function convoraCreateWorkspace(){
     if(!consent){dbToast('Contact not added: WhatsApp opt-in is required.');return;}
     const segment='New customers';
     try{
-      if(remoteReady){
+      if(dbClient()){
         const {c,wid}=await requireCloud();
         const {data:{session}}=await c.auth.getSession();
         const {error}=await c.from('contacts').insert({workspace_id:wid,name:name.trim(),phone_e164:phone.replace(/[\\s()-]/g,''),segment,whatsapp_opt_in:true,opt_in_source:'manual_entry',opted_in_at:new Date().toISOString()});
@@ -568,7 +575,7 @@ async function convoraCreateWorkspace(){
     if(!confirm('Remove this contact?'))return;
     const item=contacts[i];
     try{
-      if(remoteReady&&item?.id){const {c}=await requireCloud();const {error}=await c.from('contacts').delete().eq('id',item.id);if(error)throw error;await loadRemote();}
+      if(dbClient()){const {c,wid}=await requireCloud(); if(!item?.id) throw new Error('This contact is not confirmed in the cloud workspace, so it cannot be removed here.');const {error}=await c.from('contacts').delete().eq('id',item.id);if(error)throw error;await loadRemote();}
       else{contacts.splice(i,1);write('contacts',contacts);renderContacts();}
     }catch(e){dbToast(e.message||'Could not remove contact.');}
   };
@@ -578,7 +585,7 @@ async function convoraCreateWorkspace(){
       const lines=String(r.result).split(/\\r?\\n/).filter(Boolean);const rows=[];
       lines.slice(1).forEach(line=>{const a=line.split(',').map(x=>x.trim().replace(/^"|"$/g,''));if(a[0]&&a[1]&&/opt.?in|yes|true/i.test(a[2]||''))rows.push({name:a[0],phone:a[1],segment:a[3]||'New customers',consent:'Opted in'});});
       try{
-        if(remoteReady){
+        if(dbClient()){
           const {c,wid}=await requireCloud();
           const payload=rows.map(x=>({workspace_id:wid,name:x.name,phone_e164:x.phone.replace(/[\\s()-]/g,''),segment:x.segment,whatsapp_opt_in:true,opt_in_source:'csv_import',opted_in_at:new Date().toISOString()}));
           if(payload.length){const {error}=await c.from('contacts').upsert(payload,{onConflict:'workspace_id,phone_e164'});if(error)throw error;}

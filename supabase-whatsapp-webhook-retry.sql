@@ -1,5 +1,6 @@
 -- CONVORA: recoverable, atomic WhatsApp webhook event claims.
--- Run AFTER supabase-upgrade-05.sql and supabase-inbox-hardening.sql.
+-- Run AFTER supabase-upgrade-05.sql, supabase-inbox-hardening.sql, and
+-- supabase-whatsapp-delivery-status.sql.
 -- This migration also enforces the full provider_message_id unique index required
 -- by the webhook's PostgREST upsert. If duplicate non-null IDs exist, resolve them
 -- before applying; index creation will stop safely. Source changes must be deployed
@@ -46,6 +47,7 @@ declare
 begin
   if p_workspace_id is null
      or p_provider_message_id is null or length(p_provider_message_id) = 0
+     or p_status is null
      or p_status not in ('sent','delivered','read','failed')
      or p_status_at is null then
     raise exception 'Invalid WhatsApp delivery status update';

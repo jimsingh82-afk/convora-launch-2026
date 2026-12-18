@@ -48,20 +48,23 @@ Deno.serve(async (req) => {
   try { payload = JSON.parse(raw); } catch { return reply("Invalid JSON", 400); }
   const client = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const eventKey = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)));
-  const { data: acceptedEvent, error } = await client.from("provider_webhook_events")
-    .upsert(
-      { provider: "whatsapp_cloud", event_key: eventKey, payload, processing_status: "received" },
-      { onConflict: "provider,event_key", ignoreDuplicates: true },
-    )
-    .select("id")
-    .maybeSingle();
+  // Atomically claim new/failed events. A five-minute lease recovers crashed
+  // processing attempts; the claim token fences stale workers from finalizing.
+  const { data: claims, error } = await client.rpc("convora_claim_provider_webhook_event", {
+    p_provider: "whatsapp_cloud",
+    p_event_key: eventKey,
+    p_payload: payload,
+  });
   if (error) {
-    console.error("Webhook event persistence failed", error.message);
-    return reply("Could not persist webhook event", 500);
+    console.error("Webhook event claim failed", error.message);
+    return reply("Could not claim webhook event", 500);
   }
-  // A repeated byte-identical Meta delivery is already recorded. Acknowledge it
-  // without replaying contact, conversation, opt-out or receipt side effects.
-  if (!acceptedEvent?.id) return reply("EVENT_ALREADY_RECEIVED");
+  const claim = Array.isArray(claims) ? claims[0] : null;
+  const claimToken = claim?.claim_token;
+  if (!claim?.event_id || typeof claimToken !== "string") {
+    // Already processed/ignored, or another valid worker currently owns its lease.
+    return reply("EVENT_ALREADY_RECEIVED");
+  }
   // Process signed inbound messages and explicit opt-outs. The phone-number ID
   // must map to exactly one connected workspace; never guess a tenant.
   let optOutsApplied = 0;
@@ -242,14 +245,30 @@ Deno.serve(async (req) => {
       }
     }
 
-    const { error: statusError } = await client.from("provider_webhook_events").update({
+    const { data: finalizedEvent, error: statusError } = await client.from("provider_webhook_events").update({
       processing_status: inboxMessagesStored > 0 || optOutsApplied > 0 || deliveryReceiptsHandled > 0 ? "processed" : "ignored",
-      processed_at: new Date().toISOString()
-    }).eq("provider", "whatsapp_cloud").eq("event_key", eventKey);
+      processed_at: new Date().toISOString(),
+      processing_started_at: null,
+      processing_token: null,
+      error_message: null,
+    }).eq("provider", "whatsapp_cloud").eq("event_key", eventKey)
+      .eq("processing_status", "processing")
+      .eq("processing_token", claimToken)
+      .select("id")
+      .maybeSingle();
     if (statusError) throw statusError;
+    if (!finalizedEvent?.id) throw new Error("Webhook processing lease was lost before finalization");
   } catch (error) {
     console.error("WhatsApp inbound processing failed", error instanceof Error ? error.message : "unknown error");
-    await client.from("provider_webhook_events").update({ processing_status: "failed", error_message: "Inbound message processing failed" }).eq("provider", "whatsapp_cloud").eq("event_key", eventKey);
+    const { error: releaseError } = await client.from("provider_webhook_events").update({
+      processing_status: "failed",
+      error_message: "Inbound message processing failed",
+      processing_started_at: null,
+      processing_token: null,
+    }).eq("provider", "whatsapp_cloud").eq("event_key", eventKey)
+      .eq("processing_status", "processing")
+      .eq("processing_token", claimToken);
+    if (releaseError) console.error("Webhook claim release failed", releaseError.message);
     return reply("Event stored; webhook processing failed", 500);
   }
   // Inbound messages and outbound delivery receipts are handled; outbound sending is not implemented.

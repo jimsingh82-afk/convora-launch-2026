@@ -704,8 +704,10 @@ async function convoraCreateWorkspace(){
   if(oldCreate)window.convoraCreateWorkspace=async function(){await oldCreate();setTimeout(loadRemote,900)};
 
   window.addContact=async function(){
-    const name=prompt('Contact name:');if(!name)return;
+    const enteredName=prompt('Contact name:');if(!enteredName)return;
+    const name=enteredName.trim().slice(0,120);if(!name){dbToast('Enter a contact name.');return;}
     const enteredPhone=prompt('Phone number in international format, e.g. +919876543210:');if(!enteredPhone)return;const phone=normalizeConvoraPhone(enteredPhone);if(!phone){dbToast('Enter a valid international number: + followed by 8–15 digits.');return;}
+    if(contacts.some(x=>normalizeConvoraPhone(x.phone)===phone)){dbToast('This phone number is already in the current workspace.');return;}
     const consent=confirm('Has this person explicitly opted in to receive WhatsApp messages?');
     if(!consent){dbToast('Contact not added: WhatsApp opt-in is required.');return;}
     const segment='New customers';

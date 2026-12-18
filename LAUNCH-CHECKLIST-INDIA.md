@@ -10,7 +10,7 @@
 - [ ] Configure email verification and redirect URLs.
 - [ ] Test workspace isolation using two different user accounts.
 - [ ] Verify RLS policies for every table and role.
-- [ ] Run `supabase-membership-hardening.sql` after the other migrations; test owner/admin role boundaries and confirm only the owner can grant admin access.
+- [ ] Run `supabase-membership-hardening.sql` after the other migrations; test owner/admin role boundaries and confirm only the owner can grant admin access.\n- [ ] Run `supabase-tenant-integrity.sql`; resolve any preflight errors and test cross-workspace contact/conversation/message references.
 - [ ] Test backup and restore.
 
 ## Indian payments and compliance
@@ -22,7 +22,7 @@
 
 ## WhatsApp and AI
 - [ ] Complete Meta business/app setup and WhatsApp Cloud API onboarding.
-- [ ] Deploy verified webhook and message-processing functions.
+- [ ] Reconcile the GitHub webhook folder name with the existing deployed Supabase function name before deploying; do not create a second endpoint accidentally.\n- [ ] Configure the WhatsApp phone-number ID to exactly one connected workspace in `provider_connection_metadata`.\n- [ ] Deploy the verified webhook and message-processing functions only after staging tests.\n- [ ] Send a real inbound STOP test from an opted-in test contact and verify cloud opt-out, event status and logs.\n- [ ] Send a normal inbound message and verify it is stored and appears in Team Inbox (currently not implemented).
 - [ ] Implement approved-template sending, opt-in evidence and opt-out handling.
 - [ ] Add AI provider server-side with rate limits, usage caps and human handoff.
 - [ ] Test delivery, retries, idempotency and audit trails.

@@ -324,7 +324,36 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function addContact(){let name=prompt('Contact name:');if(!name)return;let phone=prompt('Phone number with country code:');if(!phone)return;let consent=confirm('Has this person explicitly opted in to receive WhatsApp messages?');if(!consent){toast('Contact not added: opt-in is required.');return}contacts.push({name,phone,segment:'New customers',consent:'Opted in'});write('contacts',contacts);renderContacts();toast('Contact added.')}
 function removeContact(i){if(confirm('Remove this contact?')){contacts.splice(i,1);write('contacts',contacts);renderContacts()}}
 function markContactOptedOut(i){const item=contacts[i];if(!item||item.consent!=='Opted in')return;if(!confirm('Mark this contact as opted out? They will be excluded from opted-in audience estimates.'))return;item.consent='Opted out';write('contacts',contacts);renderContacts();toast('Contact marked opted out.');}
-function normalizeConvoraPhone(value){const phone=String(value??'').trim().replace(/[\s().-]/g,'');return /^\+[1-9]\d{7,14}$/.test(phone)?phone:null;}\nfunction parseConvoraCSV(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++}else quoted=!quoted;}else if(ch===','&&!quoted){row.push(cell.trim());cell='';}else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell.trim());if(row.some(v=>v!==''))rows.push(row);row=[];cell='';}else cell+=ch;}row.push(cell.trim());if(row.some(v=>v!==''))rows.push(row);return rows;}\nfunction importCSV(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let rows=parseConvoraCSV(String(r.result||''));let added=0;rows.slice(1).forEach(a=>{if(a[0]&&a[1]&&/^(opt.?in|yes|true)$/i.test(a[2]||'')){contacts.push({name:a[0],phone:a[1],segment:a[3]||'New customers',consent:'Opted in'});added++}});write('contacts',contacts);renderContacts();toast(added+' opted-in contacts imported.');e.target.value=''};r.readAsText(f)}
+function normalizeConvoraPhone(value){const phone=String(value??'').trim().replace(/[\s().-]/g,'');return /^\+[1-9]\d{7,14}$/.test(phone)?phone:null;}\nfunction parseConvoraCSV(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++}else quoted=!quoted;}else if(ch===','&&!quoted){row.push(cell.trim());cell='';}else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell.trim());if(row.some(v=>v!==''))rows.push(row);row=[];cell='';}else cell+=ch;}row.push(cell.trim());if(row.some(v=>v!==''))rows.push(row);return rows;}\nfunction importCSV(e){
+ const file=e.target.files?.[0];if(!file)return;
+ if(file.size>5*1024*1024){toast('CSV is too large. Maximum size is 5 MB.');e.target.value='';return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const rows=parseConvoraCSV(String(reader.result||''));
+  if(rows.length<2){toast('CSV has no contact rows.');e.target.value='';return;}
+  const header=rows[0].map(x=>String(x||'').replace(/^\\uFEFF/,'').trim().toLowerCase());
+  const find=(names,fallback)=>{const at=header.findIndex(x=>names.includes(x));return at>=0?at:fallback;};
+  const nameCol=find(['name','full name','contact name'],0),phoneCol=find(['phone','phone number','mobile','mobile number','phone_e164'],1),consentCol=find(['consent','opt in','opt-in','whatsapp opt in','whatsapp_opt_in'],2),segmentCol=find(['segment','tag','group'],3);
+  const existing=new Set(contacts.map(c=>normalizeConvoraPhone(c.phone)).filter(Boolean));
+  let added=0,invalid=0,noConsent=0,duplicates=0;
+  rows.slice(1,5001).forEach(row=>{
+   const name=String(row[nameCol]||'').trim().slice(0,120),phone=normalizeConvoraPhone(row[phoneCol]);
+   const consent=String(row[consentCol]||'').trim().toLowerCase();
+   const optedIn=/^(yes|true|1|opt.?in|opted.?in)$/i.test(consent);
+   if(!name||!phone){invalid++;return;}
+   if(!optedIn){noConsent++;return;}
+   if(existing.has(phone)){duplicates++;return;}
+   contacts.push({name,phone,segment:String(row[segmentCol]||'New customers').trim().slice(0,80)||'New customers',consent:'Opted in'});
+   existing.add(phone);added++;
+  });
+  write('contacts',contacts);renderContacts();
+  const truncated=rows.length>5001?' First 5,000 data rows were processed.':'';
+  toast('CSV import: '+added+' added, '+duplicates+' duplicates, '+invalid+' invalid, '+noConsent+' without opt-in.'+truncated);
+  e.target.value='';
+ };
+ reader.onerror=()=>{toast('Could not read this CSV file.');e.target.value='';};
+ reader.readAsText(file);
+}
 function openCampaign(){$('campaignEditor').style.display='block';updateCampaignAudiencePreview();$('campaignEditor').scrollIntoView({behavior:'smooth'})}\nfunction updateCampaignAudiencePreview(){const selected=$('campAudience')?.value||'All opted-in contacts';const eligible=contacts.filter(c=>c.consent==='Opted in'&&(selected==='All opted-in contacts'||c.segment===selected));const node=$('campaignAudiencePreview');if(node)node.textContent=eligible.length+' currently opted-in contact(s) match this segment. This is an estimate; the saved draft does not lock recipients or send messages.';}
 function closeCampaign(){$('campaignEditor').style.display='none';$('campaignForm').reset()}
 function saveCampaign(e){e.preventDefault();campaigns.unshift({name:$('campName').value,audience:$('campAudience').value,message:$('campMessage').value,status:'Draft'});write('campaigns',campaigns);renderCampaigns();closeCampaign();toast('Campaign saved as draft. No messages were sent.')}

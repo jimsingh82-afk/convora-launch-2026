@@ -32,6 +32,20 @@ Deno.test("caps entry and change counts", () => {
   assert(!isValidWebhookPayload({ entry: [{ changes: Array.from({ length: 101 }, () => ({ field: "messages", value: {} })) }] }), "more than 100 changes accepted");
 });
 
+Deno.test("caps total messages and delivery receipts across the whole payload", () => {
+  const accepted = {
+    entry: [{ changes: [{ field: "messages", value: { messages: Array.from({ length: 250 }, () => ({})) } }] }],
+  };
+  assert(isValidWebhookPayload(accepted), "payload at the item limit was rejected");
+  const rejected = {
+    entry: [{ changes: [{ field: "messages", value: { messages: Array.from({ length: 251 }, () => ({})) } }] }],
+  };
+  assert(!isValidWebhookPayload(rejected), "payload above the item limit was accepted");
+  assert(!isValidWebhookPayload({
+    entry: [{ changes: [{ field: "messages", value: { messages: [{}], statuses: "invalid" } }] }],
+  }), "non-array message status collection accepted");
+});
+
 Deno.test("reads a body within the configured limit", async () => {
   const req = new Request("https://example.test/webhook", { method: "POST", body: '{"entry":[]}' });
   const body = await readBoundedBody(req, 100);

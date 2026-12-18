@@ -451,7 +451,7 @@ async function refreshConvoraAuth(){
  if(data.session){const m=document.getElementById('authMessage');if(m)m.textContent='Signed in as '+data.session.user.email;}
 }
 function authFeedback(message,isError=false){const el=document.getElementById('authMessage');if(el){el.textContent=message;el.style.color=isError?'#ef7777':'#64d6a8';}}
-async async function convoraSignUp(){
+async function convoraSignUp(){
  const c=initConvoraSupabase();if(!c){authFeedback('Add and save the Supabase project URL and publishable key first.',true);return;}
  const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value,full_name=document.getElementById('authFullName').value.trim();
  if(!email||password.length<8){authFeedback('Enter a valid email and a password of at least 8 characters.',true);return;}
@@ -464,7 +464,7 @@ async function convoraSignIn(){
  const {data,error}=await c.auth.signInWithPassword({email:document.getElementById('authEmail').value.trim(),password:document.getElementById('authPassword').value});
  if(error){authFeedback(error.message,true);return;}authFeedback('Signed in successfully. You can now create your workspace.');await refreshConvoraAuth();
 }
-async async function convoraSignOut(){const c=initConvoraSupabase();if(!c){authFeedback('Configure Supabase first.',true);return;}const {error}=await c.auth.signOut();if(error){authFeedback(error.message,true);return;}authFeedback('Signed out.');await refreshConvoraAuth();}
+async function convoraSignOut(){const c=initConvoraSupabase();if(!c){authFeedback('Configure Supabase first.',true);return;}const {error}=await c.auth.signOut();if(error){authFeedback(error.message,true);return;}authFeedback('Signed out.');await refreshConvoraAuth();}
 async function convoraCreateWorkspace(){
  const c=initConvoraSupabase();if(!c){authFeedback('Configure Supabase first.',true);return;}
  const {data:sessionData,error:sessionError}=await c.auth.getSession();if(sessionError||!sessionData.session){authFeedback('Sign in first. If email verification is enabled, verify your email before signing in.',true);return;}

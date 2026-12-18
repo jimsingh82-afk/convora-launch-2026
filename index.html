@@ -80,16 +80,13 @@ button,.nav,.field{touch-action:manipulation}input,select,textarea{font-size:16p
  </div>
  <div class="grid-main">
   <div class="panel"><div class="panel-head"><div><h3>Campaign performance</h3><div class="panel-sub">Illustrative sample activity · last 7 days</div></div><select class="field" style="padding:7px"><option>Last 7 days</option><option>Last 30 days</option></select></div>
-   <div class="chart"><div class="bar-wrap"><div class="bar" style="height:48%"></div><div class="bar alt" style="height:30%"></div><span class="bar-label">Mon</span></div><div class="bar-wrap"><div class="bar" style="height:65%"></div><div class="bar alt" style="height:40%"></div><span class="bar-label">Tue</span></div><div class="bar-wrap"><div class="bar" style="height:54%"></div><div class="bar alt" style="height:34%"></div><span class="bar-label">Wed</span></div><div class="bar-wrap"><div class="bar" style="height:83%"></div><div class="bar alt" style="height:55%"></div><span class="bar-label">Thu</span></div><div class="bar-wrap"><div class="bar" style="height:72%"></div><div class="bar alt" style="height:45%"></div><span class="bar-label">Fri</span></div><div class="bar-wrap"><div class="bar" style="height:92%"></div><div class="bar alt" style="height:60%"></div><span class="bar-label">Sat</span></div><div class="bar-wrap"><div class="bar" style="height:62%"></div><div class="bar alt" style="height:38%"></div><span class="bar-label">Sun</span></div></div><div class="legend"><span><i class="dot"></i>Messages sent</span><span><i class="dot alt"></i>Replies</span></div>
+   <div id="overviewDeliveryState" class="empty" style="min-height:210px;display:grid;place-items:center">Delivery analytics will appear here after real WhatsApp message events are recorded. No sample figures are shown.</div>
   </div>
   <div class="panel"><div class="panel-head"><div><h3>Recent activity</h3><div class="panel-sub">Latest workspace events</div></div></div>
-   <div class="activity"><div class="activity-icon">✉</div><div><strong>Welcome campaign drafted</strong><small>Today · Campaigns</small></div></div>
-   <div class="activity"><div class="activity-icon">♙</div><div><strong>Contacts imported</strong><small>Yesterday · Contacts</small></div></div>
-   <div class="activity"><div class="activity-icon">▤</div><div><strong>Template updated</strong><small>2 days ago · Templates</small></div></div>
-   <div class="activity"><div class="activity-icon">⚙</div><div><strong>Workspace created</strong><small>Recently · Settings</small></div></div>
+   <div id="overviewActivity" class="empty">Workspace activity will appear here when real records are available.</div>
   </div>
  </div>
- <div class="panel"><div class="panel-head"><div><h3>Recent campaigns</h3><div class="panel-sub">Your latest campaign drafts and activity</div></div><button class="btn small" onclick="go('campaigns')">View all →</button></div><div class="table-wrap"><table><thead><tr><th>Campaign</th><th>Audience</th><th>Status</th><th>Updated</th></tr></thead><tbody id="recentRows"><tr><td>New collection launch</td><td>VIP customers</td><td><span class="pill green">Completed · Sample</span></td><td>Yesterday</td></tr><tr><td>Weekend special</td><td>All contacts</td><td><span class="pill">Draft</span></td><td>2 days ago</td></tr></tbody></table></div></div>
+ <div class="panel"><div class="panel-head"><div><h3>Recent campaigns</h3><div class="panel-sub">Your latest campaign drafts and activity</div></div><button class="btn small" onclick="go('campaigns')">View all →</button></div><div class="table-wrap"><table><thead><tr><th>Campaign</th><th>Audience</th><th>Status</th><th>Updated</th></tr></thead><tbody id="recentRows"><tr><td colspan="4" class="empty">Loading workspace campaigns…</td></tr></tbody></table></div></div>
 </section>
 
 <section class="page" id="contacts">
@@ -319,6 +316,7 @@ function toast(msg){let t=$('toast');t.textContent=msg;t.style.display='block';c
 function toggleMenu(){$('sidebar').classList.toggle('open')}
 function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===page));$('crumb').textContent=page.charAt(0).toUpperCase()+page.slice(1);$('sidebar').classList.remove('open');if(page==='contacts')renderContacts();if(page==='campaigns')renderCampaigns();if(page==='templates')renderTemplates();if(page==='automation')renderAutomations();if(page==='subscriptions')renderSubscription();if(page==='admin')renderAdmin();if(page==='chatbot')loadBotConfig();if(page==='inbox')renderInbox();if(page==='ads')renderAdDrafts();if(page==='settings')loadSettingsExtras()}
 document.querySelectorAll('.nav').forEach(n=>n.addEventListener('click',()=>go(n.dataset.page)));
+renderOverview();
 function renderContacts(){let q=($('contactSearch')?.value||'').toLowerCase();$('contactRows').innerHTML=contacts.filter(c=>(c.name+c.phone+c.segment).toLowerCase().includes(q)).map((c,i)=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.phone)}</td><td>${esc(c.segment)}</td><td><span class="pill ${c.consent==='Opted in'?'green':'gray'}">${esc(c.consent)}</span></td><td>${c.consent==='Opted in'?`<button class="btn small" onclick="markContactOptedOut(${i})">Mark opted out</button> `:''}<button class="btn small" onclick="removeContact(${i})">Remove</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No contacts found.</td></tr>';$('mContacts').textContent=contacts.length.toLocaleString()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function addContact(){let name=prompt('Contact name:');if(!name)return;let phone=prompt('Phone number with country code:');if(!phone)return;let consent=confirm('Has this person explicitly opted in to receive WhatsApp messages?');if(!consent){toast('Contact not added: opt-in is required.');return}contacts.push({name,phone,segment:'New customers',consent:'Opted in'});write('contacts',contacts);renderContacts();toast('Contact added.')}
@@ -359,6 +357,22 @@ function closeCampaign(){$('campaignEditor').style.display='none';$('campaignFor
 function saveCampaign(e){e.preventDefault();campaigns.unshift({name:$('campName').value,audience:$('campAudience').value,message:$('campMessage').value,status:'Draft'});write('campaigns',campaigns);renderCampaigns();closeCampaign();toast('Campaign saved as draft. No messages were sent.')}
 function renderCampaigns(){let q=($('campaignSearch')?.value||'').toLowerCase();$('campaignRows').innerHTML=campaigns.filter(c=>(c.name+c.audience).toLowerCase().includes(q)).map((c,i)=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.audience)}</td><td>${esc(c.message.slice(0,48))}${c.message.length>48?'…':''}</td><td><span class="pill">${esc(c.status)}</span></td><td><button class="btn small" onclick="previewCampaign(${i})">Preview</button> <button class="btn small" onclick="deleteCampaign(${i})">Delete</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No campaigns yet. Create your first draft.</td></tr>';$('mCampaigns').textContent=campaigns.length.toLocaleString()}
 function previewCampaign(i){alert('Campaign: '+campaigns[i].name+'\\nAudience: '+campaigns[i].audience+'\\n\\n'+campaigns[i].message+'\\n\\nStatus: '+campaigns[i].status+'\\n\\nPreview only — no message sent.')}
+function renderOverview(){
+ const contactMetric=$('mContacts'),campaignMetric=$('mCampaigns');
+ if(contactMetric)contactMetric.textContent=contacts.length.toLocaleString();
+ if(campaignMetric)campaignMetric.textContent=campaigns.length.toLocaleString();
+ const rows=$('recentRows');
+ if(rows){
+  const recent=campaigns.slice(0,5);
+  rows.innerHTML=recent.map(c=>{const date=c.createdAt?new Date(c.createdAt):null;const stamp=date&&!Number.isNaN(date.getTime())?date.toLocaleDateString():'Date unavailable';return '<tr><td><strong>'+esc(c.name)+'</strong></td><td>'+esc(c.audience)+'</td><td><span class="pill">'+esc(c.status)+'</span></td><td>'+esc(stamp)+'</td></tr>';}).join('')||'<tr><td colspan="4" class="empty">No campaign records in this workspace yet.</td></tr>';
+ }
+ const activity=$('overviewActivity');
+ if(activity){
+  const recent=campaigns.slice(0,4);
+  activity.innerHTML=recent.map(c=>'<div class="activity"><div class="activity-icon">➤</div><div><strong>'+esc(c.name)+'</strong><small>Campaign · '+esc(c.status)+'</small></div></div>').join('')||'<div class="empty">No campaign activity recorded yet.</div>';
+ }
+}
+
 function deleteCampaign(i){if(confirm('Delete this campaign draft?')){campaigns.splice(i,1);write('campaigns',campaigns);renderCampaigns()}}
 function renderTemplates(){$('templateGrid').innerHTML=templates.map((t,i)=>`<div class="template"><div class="eyebrow">${esc(t.category)}</div><h4>${esc(t.name)}</h4><p>${esc(t.body)}</p><button class="btn small" onclick="useTemplate(${i})">Use in campaign</button> <button class="btn small" onclick="deleteTemplate(${i})">Delete</button></div>`).join('')}
 let automationDrafts=read('automation_drafts',[]);
@@ -624,7 +638,7 @@ async function convoraCreateWorkspace(){
       const wid=await getWorkspace(c);
       const [ct,ca,bot,cv,wm]=await Promise.all([
         c.from('contacts').select('id,name,phone_e164,segment,whatsapp_opt_in,opted_out_at').eq('workspace_id',wid).order('created_at',{ascending:false}),
-        c.from('campaigns').select('id,name,audience_filter,message_body,status').eq('workspace_id',wid).order('created_at',{ascending:false}),
+        c.from('campaigns').select('id,name,audience_filter,message_body,status,created_at').eq('workspace_id',wid).order('created_at',{ascending:false}),
         ensureBotRow(c,wid),
         c.from('conversations').select('id,status,last_message_at,assigned_to,contacts(name)').eq('workspace_id',wid).eq('channel','whatsapp').order('last_message_at',{ascending:false}).limit(100),
         c.from('workspace_members').select('user_id,role').eq('workspace_id',wid).in('role',['owner','admin','manager','agent'])
@@ -644,7 +658,7 @@ async function convoraCreateWorkspace(){
       }
       inboxRecords=cv.data.map(x=>{const contact=Array.isArray(x.contacts)?x.contacts[0]:x.contacts;const last=latestMessages.get(x.id);const assigned=remoteMembers.find(m=>m.id===x.assigned_to);return {id:x.id,name:contact?.name||'WhatsApp contact',message:last?.body||(last?'[Message]':'No messages yet'),assignedTo:x.assigned_to||null,assignee:assigned?.name||(x.assigned_to?'Assigned':'Unassigned'),status:(x.status||'open').replace(/^./,s=>s.toUpperCase()),lastMessageAt:x.last_message_at||last?.created_at||''};});
       contacts=ct.data.map(x=>({id:x.id,name:x.name,phone:x.phone_e164,segment:x.segment||'',consent:x.whatsapp_opt_in?'Opted in':(x.opted_out_at?'Opted out':'Not opted in')}));
-      campaigns=ca.data.map(x=>({id:x.id,name:x.name,audience:typeof x.audience_filter==='string'?x.audience_filter:(x.audience_filter?.label||'Custom audience'),message:x.message_body||'',status:(x.status||'draft').replace(/^./,s=>s.toUpperCase())}));
+      campaigns=ca.data.map(x=>({id:x.id,name:x.name,audience:typeof x.audience_filter==='string'?x.audience_filter:(x.audience_filter?.label||'Custom audience'),message:x.message_body||'',status:(x.status||'draft').replace(/^./,s=>s.toUpperCase()),createdAt:x.created_at||null}));
       const {data:{session:latestSession},error:latestSessionError}=await c.auth.getSession();
       if(latestSessionError)throw latestSessionError;
       if(!latestSession||latestSession.user.id!==session.user.id)throw new Error('Account changed while workspace data was loading. Refreshing secure workspace state.');
@@ -653,6 +667,7 @@ async function convoraCreateWorkspace(){
       remoteReady=true;
       if(typeof renderContacts==='function')renderContacts();
       if(typeof renderCampaigns==='function')renderCampaigns();
+      if(typeof renderOverview==='function')renderOverview();
       if(typeof loadBotConfig==='function')loadBotConfig();
       if(typeof renderInbox==='function')renderInbox();
       const inboxBadge=$c('inboxModeBadge'),inboxDesc=$c('inboxDescription'),inboxNote=$c('inboxStorageNote');

@@ -548,12 +548,12 @@ async function convoraCreateWorkspace(){
       if(remoteUserId && remoteUserId!==session.user.id){remoteReady=false;remoteWorkspaceId=null;clearWorkspaceView();}
       const wid=await getWorkspace(c);
       const [ct,ca,bot]=await Promise.all([
-        c.from('contacts').select('id,name,phone_e164,segment,whatsapp_opt_in').eq('workspace_id',wid).order('created_at',{ascending:false}),
+        c.from('contacts').select('id,name,phone_e164,segment,whatsapp_opt_in,opted_out_at').eq('workspace_id',wid).order('created_at',{ascending:false}),
         c.from('campaigns').select('id,name,audience_filter,message_body,status').eq('workspace_id',wid).order('created_at',{ascending:false}),
         ensureBotRow(c,wid)
       ]);
       if(ct.error)throw ct.error;if(ca.error)throw ca.error;
-      contacts=ct.data.map(x=>({id:x.id,name:x.name,phone:x.phone_e164,segment:x.segment||'',consent:x.whatsapp_opt_in?'Opted in':'Not opted in'}));
+      contacts=ct.data.map(x=>({id:x.id,name:x.name,phone:x.phone_e164,segment:x.segment||'',consent:x.whatsapp_opt_in?'Opted in':(x.opted_out_at?'Opted out':'Not opted in')}));
       campaigns=ca.data.map(x=>({id:x.id,name:x.name,audience:typeof x.audience_filter==='string'?x.audience_filter:(x.audience_filter?.label||'Custom audience'),message:x.message_body||'',status:(x.status||'draft').replace(/^./,s=>s.toUpperCase())}));
       const {data:{session:latestSession},error:latestSessionError}=await c.auth.getSession();
       if(latestSessionError)throw latestSessionError;
@@ -609,7 +609,7 @@ async function convoraCreateWorkspace(){
       if(dbClient()){
         if(!item.id)throw new Error('This contact is not confirmed in the cloud workspace, so its consent cannot be updated here.');
         const {c}=await requireCloud();
-        const {error}=await c.from('contacts').update({whatsapp_opt_in:false}).eq('id',item.id);
+        const {error}=await c.from('contacts').update({whatsapp_opt_in:false,opted_out_at:new Date().toISOString()}).eq('id',item.id);
         if(error)throw error;await loadRemote();dbToast('Contact marked opted out in Supabase.');
       }else{item.consent='Opted out';write('contacts',contacts);renderContacts();dbToast('Contact marked opted out locally.');}
     }catch(e){dbToast(e.message||'Could not update contact consent.');}

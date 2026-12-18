@@ -1,5 +1,5 @@
 -- CONVORA Upgrade 05: integration foundation (additive migration)
--- Run AFTER supabase-schema.sql, supabase-auth-workspace.sql and Upgrade 04 SQL.
+-- Run AFTER supabase-schema.sql and supabase-auth-workspace.sql. No separate Upgrade 04 SQL file is required by this migration.
 -- This migration does NOT activate message sending, AI responses, invitations or payments.
 
 create extension if not exists pgcrypto;

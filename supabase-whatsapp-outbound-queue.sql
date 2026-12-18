@@ -26,10 +26,41 @@ create policy "WhatsApp templates admins read" on public.whatsapp_message_templa
   for select to authenticated
   using (public.has_workspace_role(workspace_id, array['owner','admin','manager']));
 drop policy if exists "WhatsApp templates admins manage" on public.whatsapp_message_templates;
-create policy "WhatsApp templates admins manage" on public.whatsapp_message_templates
-  for all to authenticated
-  using (public.has_workspace_role(workspace_id, array['owner','admin']))
-  with check (public.has_workspace_role(workspace_id, array['owner','admin']));
+drop policy if exists "WhatsApp templates admins insert pending" on public.whatsapp_message_templates;
+create policy "WhatsApp templates admins insert pending" on public.whatsapp_message_templates
+  for insert to authenticated
+  with check (
+    approval_status = 'pending'
+    and public.has_workspace_role(workspace_id, array['owner','admin'])
+  );
+drop policy if exists "WhatsApp templates admins update pending" on public.whatsapp_message_templates;
+create policy "WhatsApp templates admins update pending" on public.whatsapp_message_templates
+  for update to authenticated
+  using (
+    approval_status = 'pending'
+    and public.has_workspace_role(workspace_id, array['owner','admin'])
+  )
+  with check (
+    approval_status = 'pending'
+    and public.has_workspace_role(workspace_id, array['owner','admin'])
+  );
+drop policy if exists "WhatsApp templates admins delete pending" on public.whatsapp_message_templates;
+create policy "WhatsApp templates admins delete pending" on public.whatsapp_message_templates
+  for delete to authenticated
+  using (
+    approval_status = 'pending'
+    and public.has_workspace_role(workspace_id, array['owner','admin'])
+  );
+
+drop trigger if exists whatsapp_message_templates_touch_updated_at on public.whatsapp_message_templates;
+create trigger whatsapp_message_templates_touch_updated_at
+  before update on public.whatsapp_message_templates
+  for each row execute procedure public.touch_updated_at();
+
+drop trigger if exists whatsapp_outbound_jobs_touch_updated_at on public.whatsapp_outbound_jobs;
+create trigger whatsapp_outbound_jobs_touch_updated_at
+  before update on public.whatsapp_outbound_jobs
+  for each row execute procedure public.touch_updated_at();
 
 create table if not exists public.whatsapp_outbound_jobs (
   id uuid primary key default gen_random_uuid(),

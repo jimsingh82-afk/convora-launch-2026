@@ -460,12 +460,12 @@ async function convoraSignUp(){
  if(!email||password.length<8){authFeedback('Enter a valid email and a password of at least 8 characters.',true);return;}
  const {data,error}=await c.auth.signUp({email,password,options:{data:{full_name}}});
  if(error){authFeedback(error.message,true);return;}
- authFeedback(data.session?'Account created and signed in. Now create your workspace.':'Sign-up submitted. Check your email to verify the account, then sign in.');await refreshConvoraAuth();
+ document.getElementById('authPassword').value='';authFeedback(data.session?'Account created and signed in. Now create your workspace.':'Sign-up submitted. Check your email to verify the account, then sign in.');await refreshConvoraAuth();
 }
 async function convoraSignIn(){
  const c=initConvoraSupabase();if(!c){authFeedback('Configure Supabase first.',true);return;}
  const {data,error}=await c.auth.signInWithPassword({email:document.getElementById('authEmail').value.trim(),password:document.getElementById('authPassword').value});
- if(error){authFeedback(error.message,true);return;}authFeedback('Signed in successfully. You can now create your workspace.');await refreshConvoraAuth();
+ if(error){authFeedback(error.message,true);return;}document.getElementById('authPassword').value='';authFeedback('Signed in successfully. You can now create your workspace.');await refreshConvoraAuth();
 }
 async function convoraSignOut(){const c=initConvoraSupabase();if(!c){authFeedback('Configure Supabase first.',true);return;}const {error}=await c.auth.signOut();if(error){authFeedback(error.message,true);return;}authFeedback('Signed out.');await refreshConvoraAuth();}
 async function convoraCreateWorkspace(){

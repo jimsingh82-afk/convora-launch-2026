@@ -237,18 +237,16 @@ Deno.serve(async (req) => {
               ? String(firstError.title).replace(/[\r\n]+/g, " ").slice(0, 240)
               : null;
 
-            const { error: receiptError } = await client.from("messages").update({
-              delivery_status: mappedStatus,
-              provider_status_at: statusAt,
-              provider_error_code: mappedStatus === "failed" ? errorCode : null,
-              provider_error_message: mappedStatus === "failed" ? errorMessage : null,
-            })
-              .eq("workspace_id", connection.workspace_id)
-              .eq("direction", "outbound")
-              .eq("provider_message_id", providerMessageId)
-              .or(`provider_status_at.is.null,provider_status_at.lte.${statusAt}`);
+            const { data: receiptApplied, error: receiptError } = await client.rpc("convora_apply_whatsapp_delivery_status", {
+              p_workspace_id: connection.workspace_id,
+              p_provider_message_id: providerMessageId,
+              p_status: mappedStatus,
+              p_status_at: statusAt,
+              p_error_code: errorCode,
+              p_error_message: errorMessage,
+            });
             if (receiptError) throw receiptError;
-            deliveryReceiptsHandled += 1;
+            if (receiptApplied === true) deliveryReceiptsHandled += 1;
           }
         }
       }

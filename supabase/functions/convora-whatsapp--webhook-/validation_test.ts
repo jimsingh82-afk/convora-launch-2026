@@ -81,6 +81,8 @@ import { parseProviderTimestamp } from "./validation.ts";
 Deno.test("parses valid Meta Unix-second timestamps", () => {
   assert(parseProviderTimestamp(1766000000) === new Date(1766000000 * 1000).toISOString(), "valid numeric timestamp rejected");
   assert(parseProviderTimestamp("1766000000") === new Date(1766000000 * 1000).toISOString(), "valid string timestamp rejected");
+  assert(parseProviderTimestamp(" 1766000000") === null, "timestamp with surrounding whitespace accepted");
+  assert(parseProviderTimestamp("1766000000.0") === null, "decimal timestamp string accepted");
 });
 
 Deno.test("rejects missing, malformed, unsafe and out-of-range provider timestamps", () => {

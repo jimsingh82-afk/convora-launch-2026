@@ -92,10 +92,11 @@ Deno.serve(async (req) => {
         }
       }
     }
-    await client.from("provider_webhook_events").update({
+    const { error: statusError } = await client.from("provider_webhook_events").update({
       processing_status: optOutsApplied > 0 ? "processed" : "ignored",
       processed_at: new Date().toISOString()
     }).eq("provider", "whatsapp_cloud").eq("event_key", eventKey);
+    if (statusError) throw statusError;
   } catch (error) {
     console.error("WhatsApp opt-out processing failed", error instanceof Error ? error.message : "unknown error");
     await client.from("provider_webhook_events").update({ processing_status: "failed", error_message: "Opt-out processing failed" }).eq("provider", "whatsapp_cloud").eq("event_key", eventKey);

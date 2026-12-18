@@ -10,7 +10,8 @@
 - [ ] Configure email verification and redirect URLs.
 - [ ] Test workspace isolation using two different user accounts.
 - [ ] Verify RLS policies for every table and role.
-- [ ] Run `supabase-membership-hardening.sql` after the other migrations; test owner/admin role boundaries and confirm only the owner can grant admin access.\n- [ ] Run `supabase-tenant-integrity.sql`; resolve any preflight errors and test cross-workspace contact/conversation/message references.
+- [ ] Run `supabase-membership-hardening.sql` after the other migrations; test owner/admin role boundaries and confirm only the owner can grant admin access.
+- [ ] Run `supabase-tenant-integrity.sql`; resolve any preflight errors and test cross-workspace contact/conversation/message references.
 - [ ] Run `supabase-inbox-hardening.sql`; resolve duplicate active threads and verify provider message IDs are unique.
 - [ ] Run `supabase-whatsapp-delivery-status.sql`; verify sent/delivered/read/failed receipts update the correct outbound message without regressing newer statuses.
 - [ ] Test backup and restore.

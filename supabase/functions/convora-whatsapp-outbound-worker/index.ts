@@ -243,7 +243,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error("Outbound worker failed", safeText(error instanceof Error ? error.message : error));
     try {
-      await finish(db, job, "cancelled", null, "WORKER_INTERNAL_ERROR", "Worker stopped; manual reconciliation required.");
+      await finish(db, job, submissionStarted ? "needs_reconciliation" : "cancelled", null, "WORKER_INTERNAL_ERROR", "Worker stopped; manual reconciliation required.");
     } catch (finishError) {
       console.error("Could not finalize outbound job", safeText(finishError instanceof Error ? finishError.message : finishError));
     }

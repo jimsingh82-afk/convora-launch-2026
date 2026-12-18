@@ -54,9 +54,10 @@ Deno.serve(async (req) => {
     console.error("Webhook event persistence failed", error.message);
     return reply("Could not persist webhook event", 500);
   }
-  // Process explicit inbound opt-out keywords only after Meta signature verification.
-  // The phone-number ID maps the webhook to one CONVORA workspace; never guess a tenant.
+  // Process signed inbound messages and explicit opt-outs. The phone-number ID
+  // must map to exactly one connected workspace; never guess a tenant.
   let optOutsApplied = 0;
+  let inboxMessagesStored = 0;
   try {
     const entries = (payload as any)?.entry;
     if (Array.isArray(entries)) {
@@ -65,6 +66,7 @@ Deno.serve(async (req) => {
           const value = change?.value;
           const phoneNumberId = String(value?.metadata?.phone_number_id ?? "");
           if (!phoneNumberId || !Array.isArray(value?.messages)) continue;
+
           const { data: connection, error: connectionError } = await client
             .from("provider_connection_metadata")
             .select("workspace_id")
@@ -76,32 +78,139 @@ Deno.serve(async (req) => {
           if (!connection?.workspace_id) continue;
 
           for (const message of value.messages) {
-            if (message?.type !== "text") continue;
-            const body = String(message?.text?.body ?? "").trim().toUpperCase();
-            if (!["STOP", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"].includes(body)) continue;
             const sender = String(message?.from ?? "").replace(/[^0-9]/g, "");
-            if (!/^\d{8,15}$/.test(sender)) continue;
-            const { error: updateError, count } = await client
+            if (!/^\\d{8,15}$/.test(sender) || !message?.id) continue;
+
+            const messageType = String(message?.type ?? "unknown");
+            const textBody = messageType === "text" ? String(message?.text?.body ?? "").trim() : "";
+            const stopKeyword = textBody.toUpperCase();
+            const isOptOut = ["STOP", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"].includes(stopKeyword);
+            const bodyByType: Record<string, string> = {
+              image: "[Image message]",
+              audio: "[Audio message]",
+              video: "[Video message]",
+              document: "[Document message]",
+              sticker: "[Sticker message]",
+              location: "[Location shared]",
+              contacts: "[Contact shared]",
+              interactive: "[Interactive message]",
+              button: "[Button response]",
+              reaction: "[Reaction]",
+              order: "[Order message]",
+            };
+            const body = textBody || bodyByType[messageType] || "[Unsupported WhatsApp message]";
+            const unixSeconds = Number(message?.timestamp);
+            const receivedAt = Number.isFinite(unixSeconds) && unixSeconds > 0
+              ? new Date(unixSeconds * 1000).toISOString()
+              : new Date().toISOString();
+
+            const profile = Array.isArray(value?.contacts)
+              ? value.contacts.find((item: any) => String(item?.wa_id ?? "") === sender)
+              : null;
+            const contactName = String(profile?.profile?.name ?? "").trim().slice(0, 160) || `+${sender}`;
+
+            // New inbound contacts are NOT treated as opted in. Duplicate imports
+            // preserve all existing consent fields, including a prior opt-out.
+            const { error: contactUpsertError } = await client.from("contacts").upsert({
+              workspace_id: connection.workspace_id,
+              name: contactName,
+              phone_e164: `+${sender}`,
+              whatsapp_opt_in: false,
+            }, { onConflict: "workspace_id,phone_e164", ignoreDuplicates: true });
+            if (contactUpsertError) throw contactUpsertError;
+
+            const { data: contact, error: contactError } = await client
               .from("contacts")
-              .update({ whatsapp_opt_in: false, opted_out_at: new Date().toISOString() }, { count: "exact" })
+              .select("id")
               .eq("workspace_id", connection.workspace_id)
-              .eq("phone_e164", `+${sender}`);
-            if (updateError) throw updateError;
-            if (count && count > 0) optOutsApplied += count;
+              .eq("phone_e164", `+${sender}`)
+              .single();
+            if (contactError || !contact) throw contactError ?? new Error("Inbound contact could not be loaded");
+
+            if (isOptOut) {
+              const { error: optOutError, count } = await client
+                .from("contacts")
+                .update({ whatsapp_opt_in: false, opted_out_at: receivedAt }, { count: "exact" })
+                .eq("workspace_id", connection.workspace_id)
+                .eq("id", contact.id);
+              if (optOutError) throw optOutError;
+              if (count && count > 0) optOutsApplied += count;
+            }
+
+            let { data: thread, error: threadError } = await client
+              .from("conversations")
+              .select("id")
+              .eq("workspace_id", connection.workspace_id)
+              .eq("contact_id", contact.id)
+              .eq("channel", "whatsapp")
+              .in("status", ["open", "pending"])
+              .order("last_message_at", { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            if (threadError) throw threadError;
+
+            if (!thread) {
+              const created = await client.from("conversations").insert({
+                workspace_id: connection.workspace_id,
+                contact_id: contact.id,
+                channel: "whatsapp",
+                status: "open",
+                last_message_at: receivedAt,
+              }).select("id").single();
+
+              if (created.error?.code === "23505") {
+                // Another simultaneous webhook created the active thread.
+                const retry = await client.from("conversations")
+                  .select("id")
+                  .eq("workspace_id", connection.workspace_id)
+                  .eq("contact_id", contact.id)
+                  .eq("channel", "whatsapp")
+                  .in("status", ["open", "pending"])
+                  .order("last_message_at", { ascending: false })
+                  .limit(1)
+                  .maybeSingle();
+                if (retry.error || !retry.data) throw retry.error ?? new Error("Active inbox thread could not be loaded");
+                thread = retry.data;
+              } else if (created.error || !created.data) {
+                throw created.error ?? new Error("Inbox thread could not be created");
+              } else {
+                thread = created.data;
+              }
+            }
+
+            // The database unique index on provider_message_id makes retries safe.
+            const { error: messageError } = await client.from("messages").upsert({
+              workspace_id: connection.workspace_id,
+              conversation_id: thread.id,
+              direction: "inbound",
+              body,
+              provider_message_id: String(message.id),
+              delivery_status: "received",
+              created_at: receivedAt,
+            }, { onConflict: "provider_message_id", ignoreDuplicates: true });
+            if (messageError) throw messageError;
+
+            const { error: threadUpdateError } = await client.from("conversations")
+              .update({ last_message_at: receivedAt, status: "open" })
+              .eq("workspace_id", connection.workspace_id)
+              .eq("id", thread.id);
+            if (threadUpdateError) throw threadUpdateError;
+            inboxMessagesStored += 1;
           }
         }
       }
     }
+
     const { error: statusError } = await client.from("provider_webhook_events").update({
-      processing_status: optOutsApplied > 0 ? "processed" : "ignored",
+      processing_status: inboxMessagesStored > 0 || optOutsApplied > 0 ? "processed" : "ignored",
       processed_at: new Date().toISOString()
     }).eq("provider", "whatsapp_cloud").eq("event_key", eventKey);
     if (statusError) throw statusError;
   } catch (error) {
-    console.error("WhatsApp opt-out processing failed", error instanceof Error ? error.message : "unknown error");
+    console.error("WhatsApp inbound processing failed", error instanceof Error ? error.message : "unknown error");
     await client.from("provider_webhook_events").update({ processing_status: "failed", error_message: "Opt-out processing failed" }).eq("provider", "whatsapp_cloud").eq("event_key", eventKey);
     return reply("Event stored; opt-out processing failed", 500);
   }
-  // This handles explicit STOP-style opt-outs only; it does not process messages into the inbox.
-  return reply(optOutsApplied > 0 ? "EVENT_RECEIVED_OPT_OUT_APPLIED" : "EVENT_RECEIVED");
+  // Inbound messages are stored for Team Inbox; outbound sending is not implemented.
+  return reply(inboxMessagesStored > 0 ? "EVENT_RECEIVED_INBOX_STORED" : optOutsApplied > 0 ? "EVENT_RECEIVED_OPT_OUT_APPLIED" : "EVENT_RECEIVED");
 });

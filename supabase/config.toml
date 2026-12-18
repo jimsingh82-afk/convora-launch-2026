@@ -1,0 +1,4 @@
+# Only this internal worker uses a custom shared-secret gate instead of a user JWT.
+# Keep the worker secret private and rotate it if exposed.
+[functions.convora-whatsapp-outbound-worker]
+verify_jwt = false

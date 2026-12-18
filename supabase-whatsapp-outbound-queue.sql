@@ -185,6 +185,18 @@ begin
     select id into v_job_id from public.whatsapp_outbound_jobs
      where workspace_id = p_workspace_id
        and idempotency_key = trim(p_idempotency_key);
+
+    -- Reusing a key for a different payload is a caller error, not a valid retry.
+    if not exists (
+      select 1 from public.whatsapp_outbound_jobs j
+       where j.id = v_job_id
+         and j.contact_id = p_contact_id
+         and j.template_id = p_template_id
+         and j.campaign_id is not distinct from p_campaign_id
+         and j.template_parameters = coalesce(p_template_parameters, '[]'::jsonb)
+    ) then
+      raise exception 'Idempotency key was already used for a different message';
+    end if;
   end if;
 
   return v_job_id;

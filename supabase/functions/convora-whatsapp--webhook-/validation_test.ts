@@ -71,3 +71,16 @@ Deno.test("rejects invalid UTF-8", async () => {
   }
   assert(rejected, "invalid UTF-8 was not rejected");
 });
+
+import { parseProviderTimestamp } from "./validation.ts";
+
+Deno.test("parses valid Meta Unix-second timestamps", () => {
+  assert(parseProviderTimestamp(1766000000) === new Date(1766000000 * 1000).toISOString(), "valid numeric timestamp rejected");
+  assert(parseProviderTimestamp("1766000000") === new Date(1766000000 * 1000).toISOString(), "valid string timestamp rejected");
+});
+
+Deno.test("rejects missing, malformed, unsafe and out-of-range provider timestamps", () => {
+  for (const value of [null, undefined, "", "1e9", "not-a-time", 0, -1, Number.MAX_SAFE_INTEGER, 8640000000001]) {
+    assert(parseProviderTimestamp(value) === null, `invalid timestamp accepted: ${String(value)}`);
+  }
+});

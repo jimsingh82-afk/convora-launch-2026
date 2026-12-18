@@ -195,8 +195,8 @@ button,.nav,.field{touch-action:manipulation}input,select,textarea{font-size:16p
 </section>
 <section class="page" id="inbox">
  <div class="welcome"><div><div class="eyebrow">CUSTOMER SUPPORT</div><h1>Team Inbox</h1><div class="muted" id="inboxDescription">Connect your cloud workspace to load WhatsApp conversations.</div></div><span class="pill gray" id="inboxModeBadge">Local demo records</span></div>
- <div class="settings-note" id="inboxStorageNote">Local sample records are shown until a signed-in Supabase workspace is connected. Cloud mode currently lists recent conversations and supports status changes; message transcripts, agent assignment, outbound replies and real-time updates are not available yet.</div>
- <div class="panel"><div class="toolbar"><input class="field search" id="inboxSearch" placeholder="Search customers or messages" oninput="renderInbox()"><select class="field" id="inboxStatusFilter" onchange="renderInbox()"><option>All statuses</option><option>Open</option><option>Pending</option><option>Resolved</option><option>Closed</option></select></div><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Last message</th><th>Assignment status</th><th>Status</th><th>Change status</th></tr></thead><tbody id="inboxRows"></tbody></table></div></div>
+ <div class="settings-note" id="inboxStorageNote">Cloud mode loads conversation transcripts on demand and supports status changes. Replies, agent assignment and real-time push updates are not enabled. Sample records are local previews only.</div>
+ <div class="panel"><div class="toolbar"><input class="field search" id="inboxSearch" placeholder="Search customers or messages" oninput="renderInbox()"><select class="field" id="inboxStatusFilter" onchange="renderInbox()"><option>All statuses</option><option>Open</option><option>Pending</option><option>Resolved</option><option>Closed</option></select></div><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Last message</th><th>Assignment status</th><th>Status</th><th>Change status</th></tr></thead><tbody id="inboxRows"></tbody></table></div></div>\n <div class="panel" id="inboxConversationPanel" aria-live="polite"><div class="panel-head"><div><h3 id="inboxConversationTitle">Conversation transcript</h3><div class="panel-sub" id="inboxConversationMeta">Select a cloud conversation to load its messages.</div></div><div class="toolbar" style="margin:0"><button class="btn small" id="inboxRefreshConversation" onclick="refreshInboxConversation()" disabled>↻ Refresh</button><button class="btn small" onclick="closeInboxConversation()">Close</button></div></div><div id="inboxTranscript" class="empty">No conversation selected.</div><div class="settings-note" style="margin:14px 0 0">Reply sending is not enabled. Do not use this view to assume a response has been sent.</div></div>
 </section>
 <section class="page" id="ads">
  <div class="welcome"><div><div class="eyebrow">PAID GROWTH WORKSPACE</div><h1>Ads management</h1><div class="muted">Create and organize advertising campaign plans.</div></div><button class="btn gold" onclick="showAdForm()">＋ New ad plan</button></div>
@@ -327,7 +327,7 @@ function updateBrainSummary(){const knowledge=$('botKnowledge')?$('botKnowledge'
 function saveBotConfig(){botConfig={name:$('botName').value.trim()||'CONVORA Assistant',language:$('botLanguage').value,knowledge:$('botKnowledge').value,instructions:$('botInstructions').value,handoff:$('botHandoff').checked};write('bot_config',botConfig);updateBrainSummary();toast('AI Brain settings saved locally. Live AI is not connected yet.')}
 function loadBotConfig(){if(!$('botName'))return;$('botName').value=botConfig.name;$('botLanguage').value=botConfig.language;$('botKnowledge').value=botConfig.knowledge;$('botInstructions').value=botConfig.instructions;$('botHandoff').checked=botConfig.handoff;$('botKnowledge').oninput=updateBrainSummary;$('botLanguage').onchange=updateBrainSummary;$('botHandoff').onchange=updateBrainSummary;updateBrainSummary()}
 function previewBotReply(){const q=$('botQuestion').value.trim();if(!q)return;const transcript=$('botTranscript');const knowledge=$('botKnowledge')?$('botKnowledge').value:botConfig.knowledge;const assistantName=$('botName')?.value.trim()||botConfig.name||'CONVORA Assistant';const handoff=$('botHandoff')?$('botHandoff').checked:botConfig.handoff;const tokenize=value=>String(value||'').toLocaleLowerCase().split(/[^\p{L}\p{N}₹]+/u).filter(x=>x.length>1);const stop=new Set(['the','and','for','what','when','where','which','with','your','you','are','is','our','can','how','does','this','that','please','का','की','के','है','हैं','में','और','क्या','कब','कहाँ','कहां','मुझे','आप','हम']);const terms=[...new Set(tokenize(q).filter(x=>!stop.has(x)))];const lines=String(knowledge||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);let best='',bestScore=0;for(const line of lines){const words=new Set(tokenize(line));let score=0;for(const term of terms){if(words.has(term))score+=term.length>3?2:1;}if(score>bestScore){bestScore=score;best=line}}const wantsHuman=/human|person|agent|support|team member|call me|इंसान|व्यक्ति|कर्मचारी|बात करें|किसी से बात/i.test(q);let answer;if(wantsHuman&&handoff){answer='I recommend handing this request to a team member. No message was sent.'}else if(best&&bestScore>0){answer='Closest knowledge match: '+best+'\n\nThis is a local keyword lookup, not an AI-generated answer.'}else if(handoff){answer='I could not find a reliable match in the saved knowledge base. A team member should review this question.'}else{answer='I could not find this information. Add the correct fact to the knowledge base before using it with customers.'}transcript.innerHTML='<div><strong style="color:var(--gold2)">Customer</strong><p>'+esc(q)+'</p></div><div><strong style="color:var(--gold2)">'+esc(assistantName)+'</strong><p style="white-space:pre-wrap">'+esc(answer)+'</p></div>';$('botQuestion').value='';}
-function renderInbox(){if(!$('inboxRows'))return;let q=($('inboxSearch').value||'').toLowerCase(),f=$('inboxStatusFilter').value;let rows=inboxRecords.map((x,i)=>({...x,i})).filter(x=>(f==='All statuses'||x.status===f)&&(x.name+' '+x.message+' '+x.assignee).toLowerCase().includes(q));$('inboxRows').innerHTML=rows.map(x=>`<tr><td><strong>${esc(x.name)}</strong></td><td>${esc(x.message)}</td><td>${esc(x.assignee)}</td><td><span class="pill ${x.status==='Open'?'green':'gray'}">${esc(x.status)}</span></td><td><select class="field" style="padding:6px" onchange="changeInboxStatus(${x.i},this.value)"><option ${x.status==='Open'?'selected':''}>Open</option><option ${x.status==='Pending'?'selected':''}>Pending</option><option ${x.status==='Resolved'?'selected':''}>Resolved</option><option ${x.status==='Closed'?'selected':''}>Closed</option></select></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No conversations found.</td></tr>'}
+function renderInbox(){if(!$('inboxRows'))return;let q=($('inboxSearch').value||'').toLowerCase(),f=$('inboxStatusFilter').value;let rows=inboxRecords.map((x,i)=>({...x,i})).filter(x=>(f==='All statuses'||x.status===f)&&(x.name+' '+x.message+' '+x.assignee).toLowerCase().includes(q));$('inboxRows').innerHTML=rows.map(x=>`<tr><td><button class="btn small" onclick="openInboxConversation(${x.i})">${esc(x.name)} · View</button></td><td>${esc(x.message)}</td><td>${esc(x.assignee)}</td><td><span class="pill ${x.status==='Open'?'green':'gray'}">${esc(x.status)}</span></td><td><select class="field" style="padding:6px" onchange="changeInboxStatus(${x.i},this.value)"><option ${x.status==='Open'?'selected':''}>Open</option><option ${x.status==='Pending'?'selected':''}>Pending</option><option ${x.status==='Resolved'?'selected':''}>Resolved</option><option ${x.status==='Closed'?'selected':''}>Closed</option></select></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No conversations found.</td></tr>'}
 function changeInboxStatus(i,status){inboxRecords[i].status=status;write('inbox_records',inboxRecords);renderInbox();toast('Sample conversation updated.')}
 function showAdForm(){$('adFormPanel').style.display='block';$('adFormPanel').scrollIntoView({behavior:'smooth'})}
 function hideAdForm(){$('adFormPanel').style.display='none'}
@@ -656,6 +656,65 @@ async function convoraCreateWorkspace(){
       }catch(err){dbToast(err.message||'CSV import failed.');}
       e.target.value='';
     };r.readAsText(f);
+  };
+  let selectedInboxConversationId=null, inboxTranscriptRequest=0;
+  window.openInboxConversation=async function(index){
+    const item=inboxRecords[index]; if(!item)return;
+    if(!item.id){dbToast('This is a local sample. Connect a cloud workspace to view real messages.');return;}
+    selectedInboxConversationId=item.id;
+    const title=$c('inboxConversationTitle'),meta=$c('inboxConversationMeta'),body=$c('inboxTranscript'),refresh=$c('inboxRefreshConversation');
+    if(title)title.textContent=item.name||'WhatsApp conversation';
+    if(meta)meta.textContent='Loading messages from the cloud workspace…';
+    if(body)body.textContent='Loading transcript…';
+    if(refresh)refresh.disabled=true;
+    await window.refreshInboxConversation();
+  };
+  window.refreshInboxConversation=async function(){
+    const conversationId=selectedInboxConversationId;if(!conversationId)return;
+    const request=++inboxTranscriptRequest;
+    const body=$c('inboxTranscript'),meta=$c('inboxConversationMeta'),refresh=$c('inboxRefreshConversation');
+    if(body)body.textContent='Loading transcript…';
+    try{
+      const {c,wid}=await requireCloud();
+      const {data:thread,error:threadError}=await c.from('conversations').select('id,status,channel,last_message_at,contact_id').eq('workspace_id',wid).eq('id',conversationId).eq('channel','whatsapp').maybeSingle();
+      if(threadError)throw threadError;if(!thread)throw new Error('Conversation not found in this workspace.');
+      const {data:rows,error}=await c.from('messages').select('id,direction,body,created_at,delivery_status,provider_status_at,provider_error_message').eq('workspace_id',wid).eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(200);
+      if(error)throw error;if(request!==inboxTranscriptRequest||selectedInboxConversationId!==conversationId)return;
+      if(meta)meta.textContent='WhatsApp · '+String(thread.status||'open').toUpperCase()+' · Showing up to 200 messages';
+      if(body){
+        body.replaceChildren();
+        if(!rows?.length){body.textContent='No messages have been stored for this conversation yet.';body.className='empty';}
+        else{
+          body.className='';
+          for(const message of rows){
+            const outbound=message.direction==='outbound';
+            const card=document.createElement('div');
+            card.style.cssText='max-width:82%;margin:10px 0;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:'+(outbound?'#211d15':'#151517')+';'+(outbound?'margin-left:auto;':'');
+            const heading=document.createElement('div');heading.style.cssText='font-size:10px;color:var(--gold2);margin-bottom:6px;font-weight:700';heading.textContent=outbound?'BUSINESS':'CUSTOMER';
+            const text=document.createElement('div');text.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';text.textContent=message.body||'[Empty message]';
+            const foot=document.createElement('div');foot.style.cssText='font-size:10px;color:var(--muted);margin-top:8px';
+            const date=message.created_at?new Date(message.created_at):null;
+            foot.textContent=(date&&!Number.isNaN(date.getTime())?date.toLocaleString():'Time unavailable')+(outbound?' · '+String(message.delivery_status||'status unavailable'):'');
+            if(outbound&&message.delivery_status==='failed'&&message.provider_error_message)foot.textContent+=' · '+String(message.provider_error_message).slice(0,180);
+            card.append(heading,text,foot);body.append(card);
+          }
+        }
+      }
+      if(refresh)refresh.disabled=false;
+    }catch(error){
+      if(request!==inboxTranscriptRequest)return;
+      if(meta)meta.textContent='Could not load transcript';
+      if(body){body.className='empty';body.textContent=error?.message||'Could not load conversation messages.';}
+      if(refresh)refresh.disabled=false;
+    }
+  };
+  window.closeInboxConversation=function(){
+    selectedInboxConversationId=null;inboxTranscriptRequest++;
+    const title=$c('inboxConversationTitle'),meta=$c('inboxConversationMeta'),body=$c('inboxTranscript'),refresh=$c('inboxRefreshConversation');
+    if(title)title.textContent='Conversation transcript';
+    if(meta)meta.textContent='Select a cloud conversation to load its messages.';
+    if(body){body.className='empty';body.textContent='No conversation selected.';}
+    if(refresh)refresh.disabled=true;
   };
   window.changeInboxStatus=async function(i,status){
     const item=inboxRecords[i];if(!item)return;

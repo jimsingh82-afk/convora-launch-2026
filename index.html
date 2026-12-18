@@ -314,7 +314,7 @@ function useTemplate(i){go('campaigns');openCampaign();$('campName').value=templ
 function deleteTemplate(i){if(confirm('Delete this template?')){templates.splice(i,1);write('templates',templates);renderTemplates()}}
 function saveSettings(){let s={url:$('sbUrl').value.trim(),key:$('sbKey').value.trim()};write('settings',s);initConvoraSupabase();toast('Public client settings saved locally.');refreshConvoraAuth()}
 
-// Additional CONVORA workspace modules. All records in this build are browser-local demo data.
+// Inbox records and ad drafts below are browser-local demo data; contacts, campaigns and AI settings gain workspace-scoped Supabase persistence when configured.
 let botConfig=read('bot_config',{name:'CONVORA Assistant',language:'Auto-detect',knowledge:'',instructions:'',handoff:true});
 let inboxRecords=read('inbox_records',[
  {name:'Aarav Sharma',message:'Can you share the latest offer?',assignee:'Unassigned',status:'Open'},

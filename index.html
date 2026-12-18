@@ -786,7 +786,7 @@ async function convoraCreateWorkspace(){
     const email=$c('teamInviteEmail')?.value.trim().toLowerCase()||'';
     const role=$c('teamInviteRole')?.value||'agent';
     const status=$c('teamInviteStatus'),button=$c('teamInviteButton');
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){dbToast('Enter a valid teammate email address.');return;}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){dbToast('Enter a valid teammate email address.');return;}
     if(!['agent','manager'].includes(role)){dbToast('Choose a supported workspace role.');return;}
     try{
       const {c,wid}=await requireCloud();

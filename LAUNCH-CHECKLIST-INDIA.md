@@ -8,6 +8,10 @@
 ## Supabase
 - [ ] Run SQL in the exact order in README-INDIA.md.
 - [ ] Configure email verification and redirect URLs.
+- [ ] Review `convora-invite-workspace-member` Edge Function: verify JWT is enabled, service-role key is server-only, caller role is checked server-side, and origin/redirect allowlists are exact.
+- [ ] Configure Supabase Auth email delivery and `CONVORA_INVITE_REDIRECT_URL`; test invitation delivery to controlled addresses only in staging. Confirm default Supabase email limits before relying on it.
+- [ ] Test owner/admin invitations for agent and manager roles, manager invitations for agents only, agent denial, invalid email, duplicate/existing account handling, cross-workspace denial, and membership/audit persistence. Existing-account joining is not supported by this initial endpoint.
+- [ ] Confirm a failed membership insert after an email send is manually reconciled before any resend; the endpoint reports this partial outcome explicitly.
 - [ ] Test workspace isolation using two different user accounts.
 - [ ] Verify RLS policies for every table and role.
 - [ ] Run `supabase-membership-hardening.sql` after the other migrations; test owner/admin role boundaries and confirm only the owner can grant admin access.

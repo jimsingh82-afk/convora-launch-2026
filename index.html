@@ -575,7 +575,7 @@ async function convoraCreateWorkspace(){
   window.addEventListener('load',()=>setTimeout(loadRemote,700));
   window.addEventListener('focus',()=>{if(!remoteBusy)setTimeout(loadRemote,250)});
   const oldSaveSettings=window.saveSettings;
-  window.saveSettings=function(){if(oldSaveSettings)oldSaveSettings();setTimeout(loadRemote,500);};
+  window.saveSettings=function(){if(oldSaveSettings)oldSaveSettings();if(window.__convoraBindAuthEvents)window.__convoraBindAuthEvents();setTimeout(loadRemote,500);};
   const oldSignIn=window.convoraSignIn, oldSignUp=window.convoraSignUp, oldSignOut=window.convoraSignOut, oldCreate=window.convoraCreateWorkspace;
   if(oldSignIn)window.convoraSignIn=async function(){await oldSignIn();setTimeout(loadRemote,700)};
   if(oldSignUp)window.convoraSignUp=async function(){await oldSignUp();setTimeout(loadRemote,700)};
@@ -686,7 +686,8 @@ if('serviceWorker' in navigator && location.protocol!=='file:') addEventListener
       }
     });
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindConvoraAuthEvents,{once:true});
+  window.__convoraBindAuthEvents=bindConvoraAuthEvents;
+   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindConvoraAuthEvents,{once:true});
   else bindConvoraAuthEvents();
 })();
 </script>

@@ -879,15 +879,15 @@ async function convoraCreateWorkspace(){
   };
   window.saveCampaign=async function(e){
     e.preventDefault();
-    const item={name:$c('campName').value.trim(),audience:$c('campAudience').value,message:$c('campMessage').value,status:'draft'};
+    const item={name:$c('campName').value.trim(),audience:$c('campAudience').value,message:$c('campMessage').value,status:'draft',consentRequired:true};
     if(!item.name||!item.message){dbToast('Enter a campaign name and message.');return;}
     try{
       if(dbClient()){
         const {c,wid}=await requireCloud();
         const {data:{session}}=await c.auth.getSession();
-        const {error}=await c.from('campaigns').insert({workspace_id:wid,name:item.name,audience_filter:{label:item.audience},message_body:item.message,status:'draft',created_by:session.user.id});
+        const {error}=await c.from('campaigns').insert({workspace_id:wid,name:item.name,audience_filter:{label:item.audience,segment:item.audience==='All opted-in contacts'?null:item.audience,consent_required:true},message_body:item.message,status:'draft',created_by:session.user.id});
         if(error)throw error;await loadRemote();dbToast('Campaign draft saved to Supabase. No messages were sent.');
-      }else{campaigns.unshift(item);write('campaigns',campaigns);renderCampaigns();dbToast('Campaign saved locally. No messages were sent.');}
+      }else{campaigns.unshift(item);write('campaigns',campaigns);renderCampaigns();dbToast('Campaign saved locally with an opt-in requirement. No messages were sent.');}
       closeCampaign();
     }catch(err){dbToast(err.message||'Could not save campaign.');}
   };

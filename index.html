@@ -435,10 +435,13 @@ function initConvoraSupabase() {
       console.error("CONVORA: Supabase library did not load."); return null;
     }
     if (!projectUrl || !publishableKey) return null;
-    if (window.convoraSupabase && window.convoraSupabase.supabaseUrl === projectUrl) return window.convoraSupabase;
+    const clientConfig = projectUrl + "\\n" + publishableKey;
+    if (window.convoraSupabase && window.__convoraSupabaseConfig === clientConfig) return window.convoraSupabase;
     window.convoraSupabase = window.supabase.createClient(projectUrl, publishableKey, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     });
+    window.__convoraSupabaseConfig = clientConfig;
+    window.__convoraAuthClient = null;
     return window.convoraSupabase;
   } catch (error) { console.error("CONVORA Supabase init error", error); return null; }
 }

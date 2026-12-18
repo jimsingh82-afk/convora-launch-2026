@@ -465,7 +465,7 @@ function renderSubscriptionPlans(){
  }).join('');
 }
 function selectPlan(key){
- if(!planConfig[key])return;
+ if(typeof key!=='string'||!Object.prototype.hasOwnProperty.call(planConfig,key)||!planConfig[key])return;
  const p=planConfig[key];const price=billingPeriod==='annual'?p.annual:p.monthly;
  if(!confirm('Switch the local demo workspace to '+p.name+' ('+money(price)+' '+(billingPeriod==='annual'?'per year':'per month')+')? No payment will be taken.'))return;
  activePlan=key;saveLocal('active_plan',key);
@@ -502,13 +502,17 @@ function renderAdmin(){
  $('adminCustomerRows').innerHTML=demoCustomers.map((c,i)=>`<tr><td>${esc(c.name)}</td><td>${esc(planConfig[c.plan]?.name||c.plan)}</td><td>${esc(c.billing)}</td><td><span class="pill ${c.status==='Active'?'green':'gray'}">${esc(c.status)}</span></td><td><select class="field" style="padding:6px" onchange="setDemoCustomerStatus(${i},this.value)"><option ${c.status==='Active'?'selected':''}>Active</option><option ${c.status==='Trial'?'selected':''}>Trial</option><option ${c.status==='Suspended'?'selected':''}>Suspended</option><option ${c.status==='Past due'?'selected':''}>Past due</option><option ${c.status==='Cancelled'?'selected':''}>Cancelled</option></select></td></tr>`).join('');
 }
 function saveAdminPlans(){
- for(const key of Object.keys(planConfig)){
-  const fields={monthly:'price_',annual:'annual_',contacts:'contacts_',messages:'messages_',aiReplies:'ai_',users:'users_',workflows:'flows_'};
+ const fields={monthly:'price_',annual:'annual_',contacts:'contacts_',messages:'messages_',aiReplies:'ai_',users:'users_',workflows:'flows_'};
+ const updated=JSON.parse(JSON.stringify(planConfig));
+ for(const key of Object.keys(updated)){
   for(const [prop,prefix] of Object.entries(fields)){
-   const val=Number($(prefix+key).value);if(!Number.isFinite(val)||val<1){toast('Please enter valid positive limits and prices.');return}planConfig[key][prop]=val;
+   const raw=$(prefix+key)?.value;const val=Number(raw);
+   if(raw===''||!Number.isSafeInteger(val)||val<1){toast('No changes saved. Enter a positive whole number for every price and limit.');return}
+   updated[key][prop]=val;
   }
  }
- saveLocal('plan_config',planConfig);renderSubscription();renderAdmin();toast('Plan settings saved in this browser only.');
+ planConfig=updated;
+ saveLocal('plan_config',planConfig);renderSubscription();renderAdmin();toast('Plan settings saved in this browser only. No customer subscription or payment was changed.');
 }
 function setDemoCustomerStatus(i,status){demoCustomers[i].status=status;saveLocal('demo_customers',demoCustomers);renderAdmin();toast('Demo customer status updated.')}
 function addDemoCustomer(){const name=prompt('Demo customer name:');if(!name)return;demoCustomers.push({name,plan:'starter',billing:'monthly',status:'Trial'});saveLocal('demo_customers',demoCustomers);renderAdmin()}

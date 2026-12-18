@@ -274,7 +274,7 @@ button,.nav,.field{touch-action:manipulation}input,select,textarea{font-size:16p
  </div><div id="authMessage" class="footer-note" aria-live="polite"></div></div>
  <div class="panel"><div class="panel-head"><div><h3>Supabase backend</h3><div class="panel-sub">Database and authentication integration</div></div><span class="pill gray" id="supabaseConnectionBadge">Checking…</span></div>
  <div class="form-grid"><div class="form-row"><label>Supabase project URL</label><input class="field" id="sbUrl" placeholder="https://your-project.supabase.co"></div><div class="form-row"><label>Supabase anon / publishable key</label><input class="field" id="sbKey" placeholder="Public client key (not service role)"></div><div class="form-row full"><div class="toolbar"><button class="btn gold" type="button" onclick="saveSettings()">Save connection settings</button><button class="btn" type="button" onclick="window.convoraLoadCloudData ? window.convoraLoadCloudData() : refreshConvoraAuth()">Test connection</button></div></div></div><div id="convoraDbStatus" class="footer-note" role="status" aria-live="polite" style="margin-top:12px;color:#d6b36a">Connection status will appear here after testing.</div><div class="footer-note">The URL and publishable/anon key are stored in this browser. Save them, then use Test connection. Sign in and create a workspace to enable cloud data. Never use a service-role key here.</div></div>
- <div class="panel"><div class="panel-head"><div><h3>Business & owner profile</h3><div class="panel-sub">All fields are optional. You can fill them in later.</div></div><span class="pill">Your details</span></div><div class="form-grid" style="margin-top:14px">
+ <div class="panel"><div class="panel-head"><div><h3>Business & owner profile</h3><div class="panel-sub">Saved in this browser only. These details do not sync to Supabase or other devices.</div></div><span class="pill gray">Browser only</span></div><div class="form-grid" style="margin-top:14px">
   <div class="form-row"><label>Business / workspace name</label><input class="field" id="profileBusiness" placeholder="Business name"></div>
   <div class="form-row"><label>Owner / contact person</label><input class="field" id="profileOwner" placeholder="Full name"></div>
   <div class="form-row"><label>Business email</label><input class="field" id="profileEmail" type="email" placeholder="you@example.com"></div>
@@ -288,7 +288,7 @@ button,.nav,.field{touch-action:manipulation}input,select,textarea{font-size:16p
   <div class="form-row"><label>Terms of service URL</label><input class="field" id="profileTerms" type="url" placeholder="https://…"></div>
   <div class="form-row full"><button class="btn gold" onclick="saveBusinessProfile()" type="button">Save business profile</button></div>
  </div></div>
- <div class="panel"><div class="panel-head"><div><h3>Provider setup details</h3><div class="panel-sub">Non-secret identifiers only. Fill these in when your accounts are ready.</div></div><span class="pill gray">Pending</span></div><div class="form-grid">
+ <div class="panel"><div class="panel-head"><div><h3>Provider setup details</h3><div class="panel-sub">Non-secret identifiers only; saved in this browser and not synced to Supabase.</div></div><span class="pill gray">Browser only</span></div><div class="form-grid">
   <div class="form-row"><label>Supabase project URL</label><input class="field" id="setupSupabaseUrl" type="url" placeholder="https://project.supabase.co"></div>
   <div class="form-row"><label>WhatsApp Phone Number ID</label><input class="field" id="setupPhoneId" placeholder="Meta WhatsApp Phone Number ID"></div>
   <div class="form-row"><label>WhatsApp Business Account ID</label><input class="field" id="setupWabaId" placeholder="WhatsApp Business Account ID"></div>
@@ -296,7 +296,7 @@ button,.nav,.field{touch-action:manipulation}input,select,textarea{font-size:16p
   <div class="form-row"><label>Payment gateway</label><select class="field" id="setupPayment"><option value="">Choose later</option><option>Razorpay</option><option>Cashfree</option><option>Other</option></select></div>
   <div class="form-row"><label>AI provider</label><select class="field" id="setupAI"><option value="">Choose later</option><option>OpenAI</option><option>Other</option></select></div>
   <div class="form-row full"><button class="btn" type="button" onclick="saveProviderSetup()">Save non-secret setup details</button></div>
- </div><div class="footer-note">Never enter passwords, permanent access tokens, API secret keys, payment secrets or Supabase service-role keys in this page. Those belong only in secure server-side environment variables.</div></div>
+ </div><div class="footer-note">These non-secret details are local notes, not an active provider connection. Never enter passwords, permanent access tokens, API secret keys, payment secrets or Supabase service-role keys here. Store secrets only in secure server-side environment variables.</div></div>
 </section>
 <div class="footer-note">CONVORA Upgrade 05 foundation · Live WhatsApp, AI, team invitations and payments require server-side deployment and provider approval.</div>
 </div>

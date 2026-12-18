@@ -10,7 +10,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 export async function readBoundedBody(req: Request, maxBytes: number): Promise<string> {
   const declaredLength = req.headers.get("content-length");
   if (declaredLength !== null) {
-    if (!/^\d+$/.test(declaredLength)) throw new Error("Invalid Content-Length");
+    if (!/^\\d+$/.test(declaredLength)) throw new Error("Invalid Content-Length");
     if (Number(declaredLength) > maxBytes) throw new Error("Webhook body too large");
   }
   if (!req.body) throw new Error("Missing request body");
@@ -49,14 +49,13 @@ export function isValidWebhookPayload(payload: unknown): boolean {
   if (payload.entry.length < 1 || payload.entry.length > MAX_WEBHOOK_ENTRIES) return false;
   for (const entry of payload.entry) {
     if (!isRecord(entry) || !Array.isArray(entry.changes)) return false;
-    if (entry.changes.length > MAX_WEBHOOK_CHANGES_PER_ENTRY) return false;
+    if (entry.changes.length < 1 || entry.changes.length > MAX_WEBHOOK_CHANGES_PER_ENTRY) return false;
     for (const change of entry.changes) {
       if (!isRecord(change) || typeof change.field !== "string" || !isRecord(change.value)) return false;
     }
   }
   return true;
 }
-
 
 // Meta timestamps are Unix seconds. Keep them within JavaScript's valid Date range.
 export function parseProviderTimestamp(value: unknown): string | null {

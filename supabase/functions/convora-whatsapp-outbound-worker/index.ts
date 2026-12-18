@@ -45,7 +45,7 @@ function validTemplateComponents(value: unknown): value is Array<Record<string, 
 async function finish(
   db: ReturnType<typeof createClient>,
   job: Job,
-  status: "submitted" | "failed" | "cancelled",
+  status: "submitted" | "failed" | "cancelled" | "needs_reconciliation",
   providerId: string | null,
   code: string | null,
   message: string | null,
@@ -137,6 +137,16 @@ Deno.serve(async (req) => {
       return json({ status: "cancelled", job_id: job.job_id, reason: "Send authorization changed" }, 200);
     }
 
+    // Persist the irreversible-submission boundary before contacting Meta.
+    // If the worker crashes after this point, the database will never auto-retry the job.
+    const { data: markedSubmitting, error: markError } = await db.rpc("convora_mark_whatsapp_submitting", {
+      p_job_id: job.job_id,
+      p_claim_token: job.claim_token,
+    });
+    if (markError || markedSubmitting !== true) {
+      throw new Error("Could not durably mark the job as submitting; no Meta request was made");
+    }
+
     const destination = job.phone_e164.replace(/[^0-9]/g, "");
     const endpoint = `https://graph.facebook.com/${graphVersion}/${job.phone_number_id}/messages`;
     let providerResponse: Response;
@@ -163,7 +173,7 @@ Deno.serve(async (req) => {
     } catch (error) {
       // A network timeout may happen after Meta accepted the message. Never auto-retry
       // an ambiguous submission: that could send a duplicate. Reconcile manually.
-      await finish(db, job, "cancelled", null, "AMBIGUOUS_PROVIDER_RESULT",
+      await finish(db, job, "needs_reconciliation", null, "AMBIGUOUS_PROVIDER_RESULT",
         safeText(error instanceof Error ? error.message : "Network result unknown"));
       return json({ status: "needs_reconciliation", job_id: job.job_id }, 200);
     }
@@ -183,7 +193,7 @@ Deno.serve(async (req) => {
     const providerMessageId = safeText((providerBody as any)?.messages?.[0]?.id, 200);
     if (!providerMessageId || !providerMessageId.startsWith("wamid.")) {
       // Provider may have accepted the request even though its response was malformed.
-      await finish(db, job, "cancelled", null, "AMBIGUOUS_PROVIDER_RESULT", "Meta response did not include a valid message ID.");
+      await finish(db, job, "needs_reconciliation", null, "AMBIGUOUS_PROVIDER_RESULT", "Meta response did not include a valid message ID.");
       return json({ status: "needs_reconciliation", job_id: job.job_id }, 200);
     }
 
@@ -222,7 +232,7 @@ Deno.serve(async (req) => {
     });
     if (messageError) {
       // Meta already accepted. Do not retry the send; surface for reconciliation.
-      await finish(db, job, "cancelled", providerMessageId, "MESSAGE_PERSISTENCE_FAILED", safeText(messageError.message));
+      await finish(db, job, "needs_reconciliation", providerMessageId, "MESSAGE_PERSISTENCE_FAILED", safeText(messageError.message));
       return json({ status: "needs_reconciliation", job_id: job.job_id }, 200);
     }
 

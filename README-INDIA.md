@@ -37,6 +37,7 @@ Annual prices in the dashboard are 10 monthly payments (two months discounted): 
 8. Run `supabase-tenant-integrity.sql` to prevent cross-workspace conversation/contact/message references. It performs a preflight check and stops if existing rows need repair; test on a non-production project first.
 9. Run `supabase-inbox-hardening.sql` to enforce one active thread per contact/channel and provider-message idempotency. Resolve any preflight errors and test on a non-production project first.
 10. Run `supabase-whatsapp-delivery-status.sql` to add delivery receipt tracking fields.
+11. Run `supabase-whatsapp-outbound-queue.sql` to create the consent-checked, approved-template queue. This only queues jobs; it does not send WhatsApp messages. Template approval must be synchronized by trusted server-side code.
 11. Configure Supabase Auth redirect URLs for the deployed HTTPS domain.
 12. Enter only the Supabase Project URL and anon/publishable key in the app. Never use the service-role key in the browser.
 
@@ -53,7 +54,7 @@ npx cap sync
 Open the Android project in Android Studio to build/sign the Android app. iOS requires a Mac with Xcode and Apple signing configuration. This ZIP contains native wrapper configuration, not a ready APK/AAB/IPA.
 
 ## Important — not yet a live commercial SaaS
-The dashboard still contains local/demo operations. The current WhatsApp webhook scaffold verifies and stores webhook events; it does not yet send messages or populate the inbox. AI responses, campaign sending, Meta ad publishing, Razorpay/Cashfree checkout, refunds, subscription enforcement, usage enforcement, team invitations and production monitoring are not fully implemented. The SQL catalogue defines prices and limits but does not enforce them. Provider approval, credentials, secure Edge Functions, verified webhooks and end-to-end tests are required before charging customers or sending real campaigns.
+The dashboard still contains local/demo operations. The WhatsApp webhook scaffold verifies inbound events, stores inbound messages in Team Inbox and updates outbound delivery receipts; it does not send messages. The protected outbound queue only accepts opted-in contacts and approved templates, and still requires a separately reviewed server-side worker before any sending. AI responses, campaign sending, Meta ad publishing, Razorpay/Cashfree checkout, refunds, subscription enforcement, usage enforcement, team invitations and production monitoring are not fully implemented. The SQL catalogue defines prices and limits but does not enforce them. Provider approval, credentials, secure Edge Functions, verified webhooks and end-to-end tests are required before charging customers or sending real campaigns.
 
 WhatsApp message charges, GST and payment-gateway fees are separate from CONVORA subscription pricing. Confirm current Meta India rates and tax treatment before publishing customer invoices. Obtain valid opt-in, honor opt-outs and use approved templates where required.
 

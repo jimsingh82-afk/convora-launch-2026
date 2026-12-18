@@ -194,8 +194,8 @@ button,.nav,.field{touch-action:manipulation}input,select,textarea{font-size:16p
  </div>
 </section>
 <section class="page" id="inbox">
- <div class="welcome"><div><div class="eyebrow">CUSTOMER SUPPORT</div><h1>Team Inbox</h1><div class="muted">Review sample conversations and try assignment/status workflows.</div></div><span class="pill gray">Sample records</span></div>
- <div class="settings-note">These are local sample records. A live shared inbox needs WhatsApp webhooks, a secure database, authenticated team accounts and real-time updates.</div>
+ <div class="welcome"><div><div class="eyebrow">CUSTOMER SUPPORT</div><h1>Team Inbox</h1><div class="muted" id="inboxDescription">Connect your cloud workspace to load WhatsApp conversations.</div></div><span class="pill gray" id="inboxModeBadge">Local demo records</span></div>
+ <div class="settings-note" id="inboxStorageNote">Local sample records are shown until a signed-in Supabase workspace is connected. Live real-time updates are not enabled yet.</div>
  <div class="panel"><div class="toolbar"><input class="field search" id="inboxSearch" placeholder="Search customers or messages" oninput="renderInbox()"><select class="field" id="inboxStatusFilter" onchange="renderInbox()"><option>All statuses</option><option>Open</option><option>Pending</option><option>Resolved</option></select></div><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Last message</th><th>Assigned to</th><th>Status</th><th>Change status</th></tr></thead><tbody id="inboxRows"></tbody></table></div></div>
 </section>
 <section class="page" id="ads">
@@ -533,7 +533,12 @@ async function convoraCreateWorkspace(){
     if(ins.error) throw ins.error; return ins.data;
   }
   function clearWorkspaceView(){
-    contacts=[]; campaigns=[];
+    contacts=[]; campaigns=[]; inboxRecords=[];
+    const inboxBadge=$c('inboxModeBadge'),inboxDesc=$c('inboxDescription'),inboxNote=$c('inboxStorageNote');
+    if(inboxBadge){inboxBadge.textContent='Local demo records';inboxBadge.className='pill gray';}
+    if(inboxDesc)inboxDesc.textContent='Connect your cloud workspace to load WhatsApp conversations.';
+    if(inboxNote)inboxNote.textContent='Local sample records are shown until a signed-in Supabase workspace is connected. Live real-time updates are not enabled yet.';
+    if(typeof renderInbox==='function')renderInbox();
     botConfig={name:'CONVORA Assistant',language:'Auto-detect',knowledge:'',instructions:'',handoff:true};
     if(typeof renderContacts==='function')renderContacts();
     if(typeof renderCampaigns==='function')renderCampaigns();
@@ -547,12 +552,21 @@ async function convoraCreateWorkspace(){
       if(!session){remoteReady=false;remoteWorkspaceId=null;remoteUserId=null;clearWorkspaceView();dbStatus('Supabase configured · Sign in and create a workspace to enable cloud data.');return;}
       if(remoteUserId && remoteUserId!==session.user.id){remoteReady=false;remoteWorkspaceId=null;clearWorkspaceView();}
       const wid=await getWorkspace(c);
-      const [ct,ca,bot]=await Promise.all([
+      const [ct,ca,bot,cv]=await Promise.all([
         c.from('contacts').select('id,name,phone_e164,segment,whatsapp_opt_in,opted_out_at').eq('workspace_id',wid).order('created_at',{ascending:false}),
         c.from('campaigns').select('id,name,audience_filter,message_body,status').eq('workspace_id',wid).order('created_at',{ascending:false}),
-        ensureBotRow(c,wid)
+        ensureBotRow(c,wid),
+        c.from('conversations').select('id,status,last_message_at,assigned_to,contacts(name)').eq('workspace_id',wid).eq('channel','whatsapp').order('last_message_at',{ascending:false})
       ]);
-      if(ct.error)throw ct.error;if(ca.error)throw ca.error;
+      if(ct.error)throw ct.error;if(ca.error)throw ca.error;if(cv.error)throw cv.error;
+      const conversationIds=cv.data.map(x=>x.id);
+      let latestMessages=new Map();
+      if(conversationIds.length){
+        const {data:msgRows,error:msgError}=await c.from('messages').select('conversation_id,body,created_at,direction').in('conversation_id',conversationIds).order('created_at',{ascending:false});
+        if(msgError)throw msgError;
+        for(const m of msgRows||[])if(!latestMessages.has(m.conversation_id))latestMessages.set(m.conversation_id,m);
+      }
+      inboxRecords=cv.data.map(x=>{const contact=Array.isArray(x.contacts)?x.contacts[0]:x.contacts;const last=latestMessages.get(x.id);return {id:x.id,name:contact?.name||'WhatsApp contact',message:last?.body||(last?'[Message]':'No messages yet'),assignee:x.assigned_to?'Assigned':'Unassigned',status:(x.status||'open').replace(/^./,s=>s.toUpperCase()),lastMessageAt:x.last_message_at||last?.created_at||''};});
       contacts=ct.data.map(x=>({id:x.id,name:x.name,phone:x.phone_e164,segment:x.segment||'',consent:x.whatsapp_opt_in?'Opted in':(x.opted_out_at?'Opted out':'Not opted in')}));
       campaigns=ca.data.map(x=>({id:x.id,name:x.name,audience:typeof x.audience_filter==='string'?x.audience_filter:(x.audience_filter?.label||'Custom audience'),message:x.message_body||'',status:(x.status||'draft').replace(/^./,s=>s.toUpperCase())}));
       const {data:{session:latestSession},error:latestSessionError}=await c.auth.getSession();
@@ -564,6 +578,11 @@ async function convoraCreateWorkspace(){
       if(typeof renderContacts==='function')renderContacts();
       if(typeof renderCampaigns==='function')renderCampaigns();
       if(typeof loadBotConfig==='function')loadBotConfig();
+      if(typeof renderInbox==='function')renderInbox();
+      const inboxBadge=$c('inboxModeBadge'),inboxDesc=$c('inboxDescription'),inboxNote=$c('inboxStorageNote');
+      if(inboxBadge){inboxBadge.textContent='Cloud inbox';inboxBadge.className='pill green';}
+      if(inboxDesc)inboxDesc.textContent='WhatsApp conversations stored in your Supabase workspace.';
+      if(inboxNote)inboxNote.textContent='Messages refresh when the workspace loads or the app regains focus. Real-time push updates and team assignment controls are not enabled yet.';
       dbStatus('Cloud connected · Workspace data is being saved to Supabase.');
     }catch(e){remoteReady=false;remoteWorkspaceId=null;remoteUserId=null;clearWorkspaceView();dbStatus('Cloud connection: '+(e.message||'Unable to load workspace data'),true);console.error('CONVORA cloud load',e);}
     finally{remoteBusy=false;if(remoteReloadRequested){remoteReloadRequested=false;window.setTimeout(loadRemote,0);}}
@@ -637,6 +656,21 @@ async function convoraCreateWorkspace(){
       }catch(err){dbToast(err.message||'CSV import failed.');}
       e.target.value='';
     };r.readAsText(f);
+  };
+  window.changeInboxStatus=async function(i,status){
+    const item=inboxRecords[i];if(!item)return;
+    const normalized=String(status).toLowerCase();
+    try{
+      if(dbClient()){
+        if(!item.id)throw new Error('This is a sample record, not a cloud conversation.');
+        const {c,wid}=await requireCloud();
+        const {error}=await c.from('conversations').update({status:normalized}).eq('workspace_id',wid).eq('id',item.id);
+        if(error)throw error;
+        await loadRemote();dbToast('Conversation status updated in Supabase.');
+      }else{
+        item.status=status;write('inbox_records',inboxRecords);renderInbox();dbToast('Sample conversation updated locally.');
+      }
+    }catch(e){dbToast(e.message||'Could not update conversation.');}
   };
   window.saveCampaign=async function(e){
     e.preventDefault();

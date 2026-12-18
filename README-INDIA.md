@@ -40,6 +40,9 @@ Annual prices in the dashboard are 10 monthly payments (two months discounted): 
 11. Run `supabase-whatsapp-delivery-status.sql` to add delivery receipt tracking fields.
 12. Run `supabase-whatsapp-outbound-queue.sql` to create the consent-checked, approved-template queue. This only queues jobs; it does not send WhatsApp messages. Template approval must be synchronized by trusted server-side code.
 13. Configure Supabase Auth redirect URLs for the deployed HTTPS domain.
+14. For team invitations, configure `CONVORA_INVITE_REDIRECT_URL` to the reviewed invitation landing URL and optionally `CONVORA_APP_ORIGIN` to the exact HTTPS app origin. Set `SUPABASE_ANON_KEY` alongside `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as Edge Function secrets; the service-role key must remain server-side.
+15. Review and deploy `supabase/functions/convora-invite-workspace-member/index.ts` only after staging tests. Supabase Auth email delivery must be configured; the default email service may restrict recipients and is not a production email service. Existing-account invitations are intentionally unsupported in this first version.
+16. Enter only the Supabase Project URL and anon/publishable key in the app. Never use the service-role key in the browser.
 14. Enter only the Supabase Project URL and anon/publishable key in the app. Never use the service-role key in the browser.
 
 The WhatsApp webhook source under `supabase/functions/convora-whatsapp--webhook-/` is a scaffold only. Its folder name now matches the existing Supabase function name `convora-whatsapp--webhook-`. This is source alignment only; do not deploy until the reviewed migrations, secrets and staging tests are complete.

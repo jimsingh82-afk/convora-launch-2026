@@ -8,21 +8,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type,x-hub-signature-256", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" };
 const reply = (body: string, status = 200) => new Response(body, { status, headers: { ...cors, "Content-Type": "text/plain; charset=utf-8" } });
 
-function hex(bytes: ArrayBuffer) {
-  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-import { MAX_WEBHOOK_BODY_BYTES, readBoundedBody, isValidWebhookPayload, parseProviderTimestamp } from "./validation.ts";
-
-async function validSignature(raw: string, header: string, secret: string) {
-  if (!header.startsWith("sha256=")) return false;
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(raw));
-  const expected = `sha256=${hex(mac)}`;
-  if (expected.length !== header.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ header.charCodeAt(i);
-  return diff === 0;
-}
+import { MAX_WEBHOOK_BODY_BYTES, readBoundedBody, isValidWebhookPayload, parseProviderTimestamp, isValidMetaSignature } from "./validation.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -47,7 +33,7 @@ Deno.serve(async (req) => {
     const message = error instanceof Error ? error.message : "";
     return reply(message === "Webhook body too large" ? "Webhook body too large" : "Invalid request body", message === "Webhook body too large" ? 413 : 400);
   }
-  if (!await validSignature(raw, signature, appSecret)) return reply("Invalid signature", 401);
+  if (!await isValidMetaSignature(raw, signature, appSecret)) return reply("Invalid signature", 401);
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");

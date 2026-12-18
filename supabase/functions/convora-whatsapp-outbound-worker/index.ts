@@ -88,6 +88,7 @@ Deno.serve(async (req) => {
   if (!job) return json({ status: "idle", processed: 0 });
 
   let submissionStarted = false;
+  let acceptedProviderMessageId: string | null = null;
   try {
     if (!/^\+?\d{8,15}$/.test(job.phone_e164) || !/^\d{5,30}$/.test(job.phone_number_id)) {
       await finish(db, job, "cancelled", null, "INVALID_DESTINATION", "Phone or sender ID is invalid.");
@@ -194,6 +195,7 @@ Deno.serve(async (req) => {
       await finish(db, job, "needs_reconciliation", null, "AMBIGUOUS_PROVIDER_RESULT", "Meta response did not include a valid message ID.");
       return json({ status: "needs_reconciliation", job_id: job.job_id }, 200);
     }
+    acceptedProviderMessageId = providerMessageId;
 
     // Create/find the conversation only after Meta confirms acceptance.
     let { data: thread, error: threadError } = await db.from("conversations")
@@ -234,14 +236,20 @@ Deno.serve(async (req) => {
       return json({ status: "needs_reconciliation", job_id: job.job_id }, 200);
     }
 
-    await db.from("conversations").update({ last_message_at: new Date().toISOString() })
+    const { error: conversationUpdateError } = await db.from("conversations")
+      .update({ last_message_at: new Date().toISOString() })
       .eq("id", thread.id).eq("workspace_id", job.workspace_id);
+    if (conversationUpdateError) {
+      await finish(db, job, "needs_reconciliation", providerMessageId,
+        "CONVERSATION_UPDATE_FAILED", safeText(conversationUpdateError.message));
+      return json({ status: "needs_reconciliation", job_id: job.job_id }, 200);
+    }
     await finish(db, job, "submitted", providerMessageId, null, null);
     return json({ status: "submitted", job_id: job.job_id, provider_message_id: providerMessageId }, 200);
   } catch (error) {
     console.error("Outbound worker failed", safeText(error instanceof Error ? error.message : error));
     try {
-      await finish(db, job, submissionStarted ? "needs_reconciliation" : "cancelled", null, "WORKER_INTERNAL_ERROR", "Worker stopped; manual reconciliation required.");
+      await finish(db, job, submissionStarted ? "needs_reconciliation" : "cancelled", acceptedProviderMessageId, "WORKER_INTERNAL_ERROR", "Worker stopped; manual reconciliation required.");
     } catch (finishError) {
       console.error("Could not finalize outbound job", safeText(finishError instanceof Error ? finishError.message : finishError));
     }

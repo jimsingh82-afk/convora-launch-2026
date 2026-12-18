@@ -740,20 +740,50 @@ async function convoraCreateWorkspace(){
     }catch(e){dbToast(e.message||'Could not remove contact.');}
   };
   window.importCSV=function(e){
-    const f=e.target.files[0];if(!f)return;const r=new FileReader();
-    r.onload=async()=>{
-      const parsed=parseConvoraCSV(String(r.result||''));const rows=[];
-      let invalidPhones=0;parsed.slice(1).forEach(a=>{const phone=normalizeConvoraPhone(a[1]);if(a[0]&&phone&&/^(opt.?in|yes|true)$/i.test(a[2]||''))rows.push({name:a[0].trim(),phone,segment:(a[3]||'New customers').trim(),consent:'Opted in'});else if(a[0]&&a[1]&&/^(opt.?in|yes|true)$/i.test(a[2]||''))invalidPhones++;});
+    const file=e.target.files?.[0];if(!file)return;
+    const reset=()=>{if(e.target)e.target.value='';};
+    if(file.size>5*1024*1024){dbToast('CSV is too large. Maximum size is 5 MB.');reset();return;}
+    const reader=new FileReader();
+    reader.onerror=()=>{dbToast('Could not read this CSV file.');reset();};
+    reader.onload=async()=>{
       try{
+        const parsed=parseConvoraCSV(String(reader.result||''));
+        if(parsed.length<2){dbToast('CSV must contain a header and at least one contact row.');reset();return;}
+        const header=parsed[0].map(x=>String(x||'').replace(/^\\uFEFF/,'').trim().toLowerCase());
+        const find=(names,fallback)=>{const at=header.findIndex(x=>names.includes(x));return at>=0?at:fallback;};
+        const nameCol=find(['name','full name','contact name'],0);
+        const phoneCol=find(['phone','phone number','mobile','mobile number','phone_e164'],1);
+        const consentCol=find(['consent','opt in','opt-in','whatsapp opt in','whatsapp_opt_in'],2);
+        const segmentCol=find(['segment','tag','group'],3);
+        const existing=new Set(contacts.map(x=>normalizeConvoraPhone(x.phone)).filter(Boolean));
+        const rows=[];let invalid=0,noConsent=0,duplicates=0;
+        const inputRows=parsed.slice(1,5001);
+        const truncated=Math.max(0,parsed.length-5001);
+        for(const row of inputRows){
+          const name=String(row[nameCol]||'').trim().slice(0,120);
+          const phone=normalizeConvoraPhone(row[phoneCol]);
+          const consent=String(row[consentCol]||'').trim().toLowerCase();
+          const optedIn=/^(yes|true|1|opt.?in|opted.?in)$/i.test(consent);
+          if(!name||!phone){invalid++;continue;}
+          if(!optedIn){noConsent++;continue;}
+          if(existing.has(phone)){duplicates++;continue;}
+          const segment=String(row[segmentCol]||'New customers').trim().slice(0,80)||'New customers';
+          rows.push({name,phone,segment,consent:'Opted in'});
+          existing.add(phone);
+        }
         if(dbClient()){
           const {c,wid}=await requireCloud();
-          const payload=rows.map(x=>({workspace_id:wid,name:x.name,phone_e164:x.phone.replace(/[\\s()-]/g,''),segment:x.segment,whatsapp_opt_in:true,opt_in_source:'csv_import'}));
+          const payload=rows.map(x=>({workspace_id:wid,name:x.name,phone_e164:x.phone,segment:x.segment,whatsapp_opt_in:true,opt_in_source:'csv_import',opted_in_at:new Date().toISOString()}));
           if(payload.length){const {error}=await c.from('contacts').upsert(payload,{onConflict:'workspace_id,phone_e164',ignoreDuplicates:true});if(error)throw error;}
-          await loadRemote();dbToast(rows.length+' opted-in contacts synced to Supabase.'+(invalidPhones?' '+invalidPhones+' rows skipped because phone numbers were invalid.':''));
-        }else{contacts.push(...rows);write('contacts',contacts);renderContacts();dbToast(rows.length+' opted-in contacts imported locally.'+(invalidPhones?' '+invalidPhones+' rows skipped because phone numbers were invalid.':''));}
+          await loadRemote();
+        }else if(rows.length){
+          contacts.push(...rows);write('contacts',contacts);renderContacts();
+        }
+        dbToast(rows.length+' eligible contact(s) processed. '+duplicates+' duplicate(s), '+noConsent+' without opt-in, '+invalid+' invalid row(s) skipped.'+(truncated?' First 5,000 data rows processed; '+truncated+' additional row(s) ignored.':''));
       }catch(err){dbToast(err.message||'CSV import failed.');}
-      e.target.value='';
-    };r.readAsText(f);
+      reset();
+    };
+    reader.readAsText(file);
   };
   let selectedInboxConversationId=null, inboxTranscriptRequest=0;
   window.openInboxConversation=async function(index){

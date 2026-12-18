@@ -65,6 +65,9 @@ create table if not exists public.whatsapp_outbound_jobs (
     check (status in ('queued','processing','submitted','failed','cancelled')),
   provider_message_id text,
   attempt_count integer not null default 0 check (attempt_count >= 0),
+  claim_token uuid,
+  lease_until timestamptz,
+  last_attempt_at timestamptz,
   last_error_code text,
   last_error_message text,
   created_by uuid references auth.users(id) on delete set null,
@@ -205,6 +208,132 @@ $$;
 
 revoke all on function public.convora_enqueue_whatsapp_template(uuid,uuid,uuid,text,jsonb,uuid) from public, anon;
 grant execute on function public.convora_enqueue_whatsapp_template(uuid,uuid,uuid,text,jsonb,uuid) to authenticated;
+
+-- Claiming is service-role-only. Jobs have a short lease so a crashed worker can recover them.
+create or replace function public.convora_claim_whatsapp_jobs(p_limit integer default 10)
+returns table (
+  job_id uuid,
+  workspace_id uuid,
+  contact_id uuid,
+  phone_e164 text,
+  phone_number_id text,
+  template_name text,
+  language_code text,
+  template_parameters jsonb,
+  claim_token uuid,
+  attempt_count integer
+)
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'Service role required';
+  end if;
+
+  return query
+  with candidates as (
+    select j.id
+      from public.whatsapp_outbound_jobs j
+      join public.contacts c
+        on c.id = j.contact_id and c.workspace_id = j.workspace_id
+      join public.whatsapp_message_templates t
+        on t.id = j.template_id and t.workspace_id = j.workspace_id
+      join public.provider_connection_metadata pcm
+        on pcm.workspace_id = j.workspace_id
+       and pcm.provider = 'whatsapp_cloud'
+       and pcm.connection_status = 'connected'
+       and nullif(pcm.external_phone_number_id, '') is not null
+     where j.attempt_count < 5
+       and (
+         j.status in ('queued','failed')
+         or (j.status = 'processing' and j.lease_until < now())
+       )
+       and c.whatsapp_opt_in is true
+       and c.opted_in_at is not null
+       and c.opted_out_at is null
+       and t.approval_status = 'approved'
+     order by j.created_at
+     for update of j skip locked
+     limit greatest(1, least(coalesce(p_limit, 10), 25))
+  ),
+  claimed as (
+    update public.whatsapp_outbound_jobs j
+       set status = 'processing',
+           attempt_count = j.attempt_count + 1,
+           claim_token = gen_random_uuid(),
+           lease_until = now() + interval '5 minutes',
+           last_attempt_at = now(),
+           updated_at = now()
+      from candidates x
+     where j.id = x.id
+    returning j.id, j.workspace_id, j.contact_id, j.template_id,
+              j.template_parameters, j.claim_token, j.attempt_count
+  )
+  select cl.id, cl.workspace_id, cl.contact_id, c.phone_e164,
+         pcm.external_phone_number_id, t.template_name, t.language_code,
+         cl.template_parameters, cl.claim_token, cl.attempt_count
+    from claimed cl
+    join public.contacts c
+      on c.id = cl.contact_id and c.workspace_id = cl.workspace_id
+    join public.whatsapp_message_templates t
+      on t.id = cl.template_id and t.workspace_id = cl.workspace_id
+    join public.provider_connection_metadata pcm
+      on pcm.workspace_id = cl.workspace_id
+     and pcm.provider = 'whatsapp_cloud'
+     and pcm.connection_status = 'connected';
+end;
+$;
+
+revoke all on function public.convora_claim_whatsapp_jobs(integer) from public, anon, authenticated;
+grant execute on function public.convora_claim_whatsapp_jobs(integer) to service_role;
+
+create or replace function public.convora_finish_whatsapp_job(
+  p_job_id uuid,
+  p_claim_token uuid,
+  p_status text,
+  p_provider_message_id text default null,
+  p_error_code text default null,
+  p_error_message text default null
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  v_updated integer;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'Service role required';
+  end if;
+  if p_status not in ('submitted','failed','cancelled') then
+    raise exception 'Invalid final job status';
+  end if;
+  if p_status = 'submitted' and nullif(p_provider_message_id, '') is null then
+    raise exception 'Provider message ID is required for submitted jobs';
+  end if;
+
+  update public.whatsapp_outbound_jobs
+     set status = p_status,
+         provider_message_id = case when p_status = 'submitted' then p_provider_message_id else provider_message_id end,
+         last_error_code = case when p_status = 'failed' then left(p_error_code, 80) else null end,
+         last_error_message = case when p_status = 'failed' then left(p_error_message, 500) else null end,
+         claim_token = null,
+         lease_until = null,
+         updated_at = now()
+   where id = p_job_id
+     and status = 'processing'
+     and claim_token = p_claim_token;
+
+  get diagnostics v_updated = row_count;
+  return v_updated = 1;
+end;
+$;
+
+revoke all on function public.convora_finish_whatsapp_job(uuid,uuid,text,text,text,text) from public, anon, authenticated;
+grant execute on function public.convora_finish_whatsapp_job(uuid,uuid,text,text,text,text) to service_role;
 
 comment on table public.whatsapp_outbound_jobs is
 'Protected outbound queue only. A separate reviewed server worker is required to call Meta; no automatic sending is implemented.';

@@ -22,7 +22,9 @@
 - [ ] Keep `WHATSAPP_SENDING_ENABLED` unset/false; configure the outbound worker only in a non-production project first.
 - [ ] Set `CONVORA_OUTBOUND_WORKER_SECRET`, `WHATSAPP_ACCESS_TOKEN`, `META_GRAPH_API_VERSION`, `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as Edge Function secrets only; never expose them in browser code or Git.
 - [ ] Test disabled mode returns without claiming jobs; test valid/invalid worker authentication, Meta 429 handling, permanent errors, ambiguous timeouts, message persistence and webhook delivery receipts.
-- [ ] Verify `whatsapp_outbound_rate_limits` defaults to one reservation per workspace per rolling minute; test concurrent workers and confirm rate-limited jobs do not consume attempts.\n- [ ] Verify `convora_mark_whatsapp_submitting` persists before the Meta request; simulate a crash after the marker and confirm the expired job becomes `needs_reconciliation` and is never auto-retried.\n- [ ] Reconcile uncertain submissions against Meta before any manual retry; this is duplicate-risk reduction, not an exactly-once guarantee.
+- [ ] Verify `whatsapp_outbound_rate_limits` defaults to one reservation per workspace per rolling minute; test concurrent workers and confirm rate-limited jobs do not consume attempts.
+- [ ] Verify `convora_mark_whatsapp_submitting` persists before the Meta request; simulate a crash after the marker and confirm the expired job becomes `needs_reconciliation` and is never auto-retried.
+- [ ] Reconcile uncertain submissions against Meta before any manual retry; this is duplicate-risk reduction, not an exactly-once guarantee.
 - [ ] Test backup and restore.
 
 ## Indian payments and compliance
@@ -34,7 +36,11 @@
 
 ## WhatsApp and AI
 - [ ] Complete Meta business/app setup and WhatsApp Cloud API onboarding.
-- [ ] Reconcile the GitHub webhook folder name with the existing deployed Supabase function name before deploying; do not create a second endpoint accidentally.\n- [ ] Configure the WhatsApp phone-number ID to exactly one connected workspace in `provider_connection_metadata`.\n- [ ] Deploy the verified webhook and message-processing functions only after staging tests.\n- [ ] Send a real inbound STOP test from an opted-in test contact and verify cloud opt-out, event status and logs.\n- [ ] Send a normal inbound message and verify it is stored and appears in Team Inbox (currently not implemented).
+- [ ] Reconcile the GitHub webhook folder name with the existing deployed Supabase function name before deploying; do not create a second endpoint accidentally.
+- [ ] Configure the WhatsApp phone-number ID to exactly one connected workspace in `provider_connection_metadata`.
+- [ ] Deploy the verified webhook and message-processing functions only after staging tests.
+- [ ] Send a real inbound STOP test from an opted-in test contact and verify cloud opt-out, event status and logs.
+- [ ] Send a normal inbound message and verify it is stored and appears in Team Inbox (currently not implemented).
 - [ ] Implement approved-template sending, opt-in evidence and opt-out handling.
 - [ ] Add AI provider server-side with rate limits, usage caps and human handoff.
 - [ ] Test delivery, retries, idempotency and audit trails.

@@ -11,7 +11,7 @@ const reply = (body: string, status = 200) => new Response(body, { status, heade
 function hex(bytes: ArrayBuffer) {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-import { MAX_WEBHOOK_BODY_BYTES, readBoundedBody, isValidWebhookPayload } from "./validation.ts";
+import { MAX_WEBHOOK_BODY_BYTES, readBoundedBody, isValidWebhookPayload, parseProviderTimestamp } from "./validation.ts";
 
 async function validSignature(raw: string, header: string, secret: string) {
   if (!header.startsWith("sha256=")) return false;
@@ -120,10 +120,10 @@ Deno.serve(async (req) => {
               order: "[Order message]",
             };
             const body = textBody || bodyByType[messageType] || "[Unsupported WhatsApp message]";
-            const unixSeconds = Number(message?.timestamp);
-            const receivedAt = Number.isFinite(unixSeconds) && unixSeconds > 0
-              ? new Date(unixSeconds * 1000).toISOString()
-              : new Date().toISOString();
+            const receivedAt = parseProviderTimestamp(message?.timestamp);
+            // Invalid provider timestamps are not replaced with server time: doing
+            // so could reorder inbox history or make stale messages appear new.
+            if (!receivedAt) continue;
 
             const profile = Array.isArray(value?.contacts)
               ? value.contacts.find((item: any) => String(item?.wa_id ?? "") === sender)
@@ -229,9 +229,8 @@ Deno.serve(async (req) => {
 
             // Never substitute server time for a missing provider timestamp:
             // doing so could let an old/delayed receipt overwrite a newer status.
-            const statusSeconds = Number(receipt?.timestamp);
-            if (!Number.isSafeInteger(statusSeconds) || statusSeconds <= 0) continue;
-            const statusAt = new Date(statusSeconds * 1000).toISOString();
+            const statusAt = parseProviderTimestamp(receipt?.timestamp);
+            if (!statusAt) continue;
             const firstError = Array.isArray(receipt?.errors) ? receipt.errors[0] : null;
             const errorCode = firstError?.code != null ? String(firstError.code).slice(0, 80) : null;
             const errorMessage = firstError?.title != null

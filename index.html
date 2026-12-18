@@ -307,21 +307,20 @@ button,.nav,.field{touch-action:manipulation}input,select,textarea{font-size:16p
 const $=id=>document.getElementById(id);
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('convora_'+k))??d}catch{return d}};
 const write=(k,v)=>localStorage.setItem('convora_'+k,JSON.stringify(v));
-let contacts=read('contacts',[
- {name:'Aarav Sharma',phone:'+91 98765 43210',segment:'VIP customers',consent:'Opted in'},
- {name:'Maya Singh',phone:'+91 87654 32109',segment:'New customers',consent:'Opted in'},
- {name:'Rohan Das',phone:'+91 76543 21098',segment:'Leads',consent:'Opted in'},
- {name:'Ananya Roy',phone:'+91 99887 76655',segment:'VIP customers',consent:'Opted in'}
-]);
-let campaigns=read('campaigns',[
- {name:'New collection launch',audience:'VIP customers',message:'Discover our latest collection.',status:'Draft'},
- {name:'Weekend special',audience:'All opted-in contacts',message:'A little something for your weekend.',status:'Draft'}
-]);
-let templates=read('templates',[
- {name:'Welcome message',category:'Marketing',body:'Hello {{name}}, welcome to our community! Reply STOP to opt out.'},
- {name:'Order update',category:'Utility',body:'Hi {{name}}, your order {{order_id}} has been updated.'},
- {name:'Support follow-up',category:'Utility',body:'Hi {{name}}, is there anything else we can help you with?'}
-]);
+// Start with real workspace data only. Remove the exact legacy starter records
+// from earlier builds so they are not mistaken for real customer or campaign data.
+let contacts=read('contacts',[]);
+const legacyContactPhones=new Set(['+919876543210','+918765432109','+917654321098','+919988776655']);
+const cleanContacts=contacts.filter(c=>!legacyContactPhones.has(String(c.phone||'').replace(/[\\s().-]/g,'')));
+if(cleanContacts.length!==contacts.length){contacts=cleanContacts;write('contacts',contacts);}
+let campaigns=read('campaigns',[]);
+const legacyCampaigns=new Set(['New collection launch','Weekend special']);
+const cleanCampaigns=campaigns.filter(c=>!legacyCampaigns.has(c.name));
+if(cleanCampaigns.length!==campaigns.length){campaigns=cleanCampaigns;write('campaigns',campaigns);}
+let templates=read('templates',[]);
+const legacyTemplateNames=new Set(['Welcome message','Order update','Support follow-up']);
+const cleanTemplates=templates.filter(t=>!legacyTemplateNames.has(t.name));
+if(cleanTemplates.length!==templates.length){templates=cleanTemplates;write('templates',templates);}
 function toast(msg){let t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(window._toast);window._toast=setTimeout(()=>t.style.display='none',2600)}
 function toggleMenu(){$('sidebar').classList.toggle('open')}
 function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===page));$('crumb').textContent=page.charAt(0).toUpperCase()+page.slice(1);$('sidebar').classList.remove('open');if(page==='contacts')renderContacts();if(page==='campaigns')renderCampaigns();if(page==='templates')renderTemplates();if(page==='automation')renderAutomations();if(page==='subscriptions')renderSubscription();if(page==='admin')renderAdmin();if(page==='chatbot')loadBotConfig();if(page==='inbox')renderInbox();if(page==='ads')renderAdDrafts();if(page==='settings')loadSettingsExtras()}

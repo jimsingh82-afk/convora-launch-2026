@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
 
           for (const message of value.messages) {
             const sender = String(message?.from ?? "").replace(/[^0-9]/g, "");
-            if (!/^\\d{8,15}$/.test(sender) || !message?.id) continue;
+            if (!/^\d{8,15}$/.test(sender) || !message?.id) continue;
 
             const messageType = String(message?.type ?? "unknown");
             const textBody = messageType === "text" ? String(message?.text?.body ?? "").trim() : "";
@@ -208,7 +208,7 @@ Deno.serve(async (req) => {
     if (statusError) throw statusError;
   } catch (error) {
     console.error("WhatsApp inbound processing failed", error instanceof Error ? error.message : "unknown error");
-    await client.from("provider_webhook_events").update({ processing_status: "failed", error_message: "Opt-out processing failed" }).eq("provider", "whatsapp_cloud").eq("event_key", eventKey);
+    await client.from("provider_webhook_events").update({ processing_status: "failed", error_message: "Inbound message processing failed" }).eq("provider", "whatsapp_cloud").eq("event_key", eventKey);
     return reply("Event stored; opt-out processing failed", 500);
   }
   // Inbound messages are stored for Team Inbox; outbound sending is not implemented.

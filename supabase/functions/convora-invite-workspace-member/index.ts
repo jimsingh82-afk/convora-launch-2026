@@ -61,9 +61,15 @@ Deno.serve(async (req) => {
 
   // Avoid duplicate invites/memberships. Existing accounts must use a reviewed
   // authenticated join flow; this endpoint intentionally invites new accounts only.
-  const { data: usersPage, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-  if (usersError) return json({ error: "Could not verify whether this email already has an account" }, 500, corsOrigin);
-  const existing = usersPage.users.find((u) => (u.email ?? "").toLowerCase() === email);
+  // Search every Auth page so accounts beyond the first 1,000 are not missed.
+  // Supabase Auth returns at most 1,000 users per page.
+  let existing: { id: string; email?: string } | undefined;
+  for (let page = 1; ; page++) {
+    const { data: usersPage, error: usersError } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (usersError) return json({ error: "Could not verify whether this email already has an account" }, 500, corsOrigin);
+    existing = usersPage.users.find((u) => (u.email ?? "").trim().toLowerCase() === email);
+    if (existing || usersPage.users.length < 1000) break;
+  }
   if (existing) {
     const { data: existingMembership, error: existingMemberError } = await admin.from("workspace_members")
       .select("workspace_id").eq("user_id", existing.id).limit(1).maybeSingle();

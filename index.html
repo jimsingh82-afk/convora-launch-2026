@@ -859,7 +859,7 @@ async function convoraCreateWorkspace(){
     if(!confirm('Delete this campaign draft?'))return;
     try{
       const item=campaigns[i];
-      if(dbClient()){if(!item?.id)throw new Error('This campaign is not confirmed in the cloud workspace, so it cannot be deleted here.');const {c}=await requireCloud();const {error}=await c.from('campaigns').delete().eq('id',item.id);if(error)throw error;await loadRemote();}
+      if(dbClient()){if(!item?.id)throw new Error('This campaign is not confirmed in the cloud workspace, so it cannot be deleted here.');const {c,wid}=await requireCloud();const {error}=await c.from('campaigns').delete().eq('id',item.id).eq('workspace_id',wid);if(error)throw error;await loadRemote();}
       else{campaigns.splice(i,1);write('campaigns',campaigns);renderCampaigns();}
     }catch(e){dbToast(e.message||'Could not delete campaign.');}
   };

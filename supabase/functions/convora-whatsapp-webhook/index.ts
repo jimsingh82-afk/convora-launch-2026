@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
             const body = String(message?.text?.body ?? "").trim().toUpperCase();
             if (!["STOP", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"].includes(body)) continue;
             const sender = String(message?.from ?? "").replace(/[^0-9]/g, "");
-            if (!/^\\d{8,15}$/.test(sender)) continue;
+            if (!/^\d{8,15}$/.test(sender)) continue;
             const { error: updateError, count } = await client
               .from("contacts")
               .update({ whatsapp_opt_in: false, opted_out_at: new Date().toISOString() }, { count: "exact" })

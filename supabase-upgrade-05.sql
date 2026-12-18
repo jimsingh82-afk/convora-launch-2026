@@ -49,8 +49,6 @@ create table if not exists public.provider_webhook_events (
 create unique index if not exists provider_webhook_events_provider_event_key_uidx
   on public.provider_webhook_events(provider, event_key);\ncreate index if not exists provider_webhook_events_status_received_idx
   on public.provider_webhook_events(processing_status, received_at);
-create unique index if not exists provider_webhook_events_provider_key_idx
-  on public.provider_webhook_events(provider, event_key) where event_key is not null;
 alter table public.provider_webhook_events enable row level security;
 revoke all on public.provider_webhook_events from anon, authenticated;
 grant all on public.provider_webhook_events to service_role;

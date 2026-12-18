@@ -52,16 +52,6 @@ create policy "WhatsApp templates admins delete pending" on public.whatsapp_mess
     and public.has_workspace_role(workspace_id, array['owner','admin'])
   );
 
-drop trigger if exists whatsapp_message_templates_touch_updated_at on public.whatsapp_message_templates;
-create trigger whatsapp_message_templates_touch_updated_at
-  before update on public.whatsapp_message_templates
-  for each row execute procedure public.touch_updated_at();
-
-drop trigger if exists whatsapp_outbound_jobs_touch_updated_at on public.whatsapp_outbound_jobs;
-create trigger whatsapp_outbound_jobs_touch_updated_at
-  before update on public.whatsapp_outbound_jobs
-  for each row execute procedure public.touch_updated_at();
-
 create table if not exists public.whatsapp_outbound_jobs (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
@@ -88,6 +78,16 @@ create index if not exists whatsapp_outbound_jobs_queue_idx
   where status in ('queued','failed');
 create index if not exists whatsapp_outbound_jobs_contact_idx
   on public.whatsapp_outbound_jobs(workspace_id, contact_id, created_at desc);
+
+drop trigger if exists whatsapp_message_templates_touch_updated_at on public.whatsapp_message_templates;
+create trigger whatsapp_message_templates_touch_updated_at
+  before update on public.whatsapp_message_templates
+  for each row execute procedure public.touch_updated_at();
+
+drop trigger if exists whatsapp_outbound_jobs_touch_updated_at on public.whatsapp_outbound_jobs;
+create trigger whatsapp_outbound_jobs_touch_updated_at
+  before update on public.whatsapp_outbound_jobs
+  for each row execute procedure public.touch_updated_at();
 
 alter table public.whatsapp_outbound_jobs enable row level security;
 revoke all on public.whatsapp_outbound_jobs from anon, authenticated;

@@ -19,6 +19,10 @@
 - [ ] Confirm authenticated users cannot mark templates approved and no queue worker or Meta send endpoint is enabled.
 - [ ] Verify service-role-only queue claim/finish RPCs, claim-token ownership, five-minute lease recovery and five-attempt exhaustion behavior using a non-production Supabase project.
 - [ ] Before enabling a sender, re-check opt-in immediately before the Meta request, verify template approval from Meta, validate phone-number mapping, enforce per-workspace rate limits and prevent duplicate provider submissions.
+- [ ] Keep `WHATSAPP_SENDING_ENABLED` unset/false; configure the outbound worker only in a non-production project first.
+- [ ] Set `CONVORA_OUTBOUND_WORKER_SECRET`, `WHATSAPP_ACCESS_TOKEN`, `META_GRAPH_API_VERSION`, `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as Edge Function secrets only; never expose them in browser code or Git.
+- [ ] Test disabled mode returns without claiming jobs; test valid/invalid worker authentication, Meta 429 handling, permanent errors, ambiguous timeouts, message persistence and webhook delivery receipts.
+- [ ] Implement durable per-workspace rate limiting and reconcile uncertain provider submissions before considering production sending.
 - [ ] Test backup and restore.
 
 ## Indian payments and compliance

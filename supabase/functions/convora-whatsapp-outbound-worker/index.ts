@@ -147,6 +147,7 @@ Deno.serve(async (req) => {
     if (markError || markedSubmitting !== true) {
       throw new Error("Could not durably mark the job as submitting; no Meta request was made");
     }
+    submissionStarted = true;
 
     const destination = job.phone_e164.replace(/[^0-9]/g, "");
     const endpoint = `https://graph.facebook.com/${graphVersion}/${job.phone_number_id}/messages`;
@@ -187,8 +188,9 @@ Deno.serve(async (req) => {
       // 429 is a definite throttling response and may be retried by the queue.
       // Other 4xx and 5xx outcomes are stopped for manual review.
       const retryable = providerResponse.status === 429;
-      await finish(db, job, retryable ? "failed" : "cancelled", null, code, message);
-      return json({ status: retryable ? "retry_scheduled" : "cancelled", job_id: job.job_id }, 200);
+      const uncertain = providerResponse.status >= 500;
+      await finish(db, job, retryable ? "failed" : uncertain ? "needs_reconciliation" : "cancelled", null, code, message);
+      return json({ status: retryable ? "retry_scheduled" : uncertain ? "needs_reconciliation" : "cancelled", job_id: job.job_id }, 200);
     }
 
     const providerMessageId = safeText((providerBody as any)?.messages?.[0]?.id, 200);

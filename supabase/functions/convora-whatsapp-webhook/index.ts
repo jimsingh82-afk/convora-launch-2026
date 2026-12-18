@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
           if (connectionError) throw connectionError;
           if (!connection?.workspace_id) continue;
 
-          for (const message of value.messages) {
+          for (const message of (Array.isArray(value?.messages) ? value.messages : [])) {
             const sender = String(message?.from ?? "").replace(/[^0-9]/g, "");
             if (!/^\d{8,15}$/.test(sender) || !message?.id) continue;
 
@@ -242,7 +242,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error("WhatsApp inbound processing failed", error instanceof Error ? error.message : "unknown error");
     await client.from("provider_webhook_events").update({ processing_status: "failed", error_message: "Inbound message processing failed" }).eq("provider", "whatsapp_cloud").eq("event_key", eventKey);
-    return reply("Event stored; opt-out processing failed", 500);
+    return reply("Event stored; webhook processing failed", 500);
   }
   // Inbound messages and outbound delivery receipts are handled; outbound sending is not implemented.
   return reply(inboxMessagesStored > 0 ? "EVENT_RECEIVED_INBOX_STORED" : optOutsApplied > 0 ? "EVENT_RECEIVED_OPT_OUT_APPLIED" : "EVENT_RECEIVED");

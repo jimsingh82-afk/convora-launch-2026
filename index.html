@@ -327,7 +327,7 @@ function toggleMenu(){$('sidebar').classList.toggle('open')}
 function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===page));$('crumb').textContent=page.charAt(0).toUpperCase()+page.slice(1);$('sidebar').classList.remove('open');if(page==='contacts')renderContacts();if(page==='campaigns')renderCampaigns();if(page==='templates')renderTemplates();if(page==='automation')renderAutomations();if(page==='subscriptions')renderSubscription();if(page==='admin')renderAdmin();if(page==='chatbot')loadBotConfig();if(page==='inbox')renderInbox();if(page==='ads')renderAdDrafts();if(page==='settings')loadSettingsExtras()}
 document.querySelectorAll('.nav').forEach(n=>n.addEventListener('click',()=>go(n.dataset.page)));
 renderOverview();renderAnalytics();
-function renderContacts(){let q=($('contactSearch')?.value||'').toLowerCase();$('contactRows').innerHTML=contacts.filter(c=>(c.name+c.phone+c.segment).toLowerCase().includes(q)).map((c,i)=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.phone)}</td><td>${esc(c.segment)}</td><td><span class="pill ${c.consent==='Opted in'?'green':'gray'}">${esc(c.consent)}</span></td><td>${c.consent==='Opted in'?`<button class="btn small" onclick="markContactOptedOut(${i})">Mark opted out</button> `:''}<button class="btn small" onclick="removeContact(${i})">Remove</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No contacts found.</td></tr>';$('mContacts').textContent=contacts.length.toLocaleString()}
+function renderContacts(){let q=($('contactSearch')?.value||'').toLowerCase();$('contactRows').innerHTML=contacts.map((c,i)=>({c,i})).filter(({c})=>(c.name+c.phone+c.segment).toLowerCase().includes(q)).map(({c,i})=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.phone)}</td><td>${esc(c.segment)}</td><td><span class="pill ${c.consent==='Opted in'?'green':'gray'}">${esc(c.consent)}</span></td><td>${c.consent==='Opted in'?`<button class="btn small" onclick="markContactOptedOut(${i})">Mark opted out</button> `:''}<button class="btn small" onclick="removeContact(${i})">Remove</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No contacts found.</td></tr>';$('mContacts').textContent=contacts.length.toLocaleString()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function addContact(){let name=prompt('Contact name:');if(!name)return;let phone=prompt('Phone number with country code:');if(!phone)return;let consent=confirm('Has this person explicitly opted in to receive WhatsApp messages?');if(!consent){toast('Contact not added: opt-in is required.');return}contacts.push({name,phone,segment:'New customers',consent:'Opted in'});write('contacts',contacts);renderContacts();toast('Contact added.')}
 function removeContact(i){if(confirm('Remove this contact?')){contacts.splice(i,1);write('contacts',contacts);renderContacts()}}
@@ -365,7 +365,7 @@ function normalizeConvoraPhone(value){const phone=String(value??'').trim().repla
 function openCampaign(){$('campaignEditor').style.display='block';updateCampaignAudiencePreview();$('campaignEditor').scrollIntoView({behavior:'smooth'})}\nfunction updateCampaignAudiencePreview(){const selected=$('campAudience')?.value||'All opted-in contacts';const eligible=contacts.filter(c=>c.consent==='Opted in'&&(selected==='All opted-in contacts'||c.segment===selected));const node=$('campaignAudiencePreview');if(node)node.textContent=eligible.length+' currently opted-in contact(s) match this segment. This is an estimate; the saved draft does not lock recipients or send messages.';}
 function closeCampaign(){$('campaignEditor').style.display='none';$('campaignForm').reset()}
 function saveCampaign(e){e.preventDefault();campaigns.unshift({name:$('campName').value,audience:$('campAudience').value,message:$('campMessage').value,status:'Draft'});write('campaigns',campaigns);renderCampaigns();closeCampaign();toast('Campaign saved as draft. No messages were sent.')}
-function renderCampaigns(){let q=($('campaignSearch')?.value||'').toLowerCase();$('campaignRows').innerHTML=campaigns.filter(c=>(c.name+c.audience).toLowerCase().includes(q)).map((c,i)=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.audience)}</td><td>${esc(c.message.slice(0,48))}${c.message.length>48?'…':''}</td><td><span class="pill">${esc(c.status)}</span></td><td><button class="btn small" onclick="previewCampaign(${i})">Preview</button> <button class="btn small" onclick="deleteCampaign(${i})">Delete</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No campaigns yet. Create your first draft.</td></tr>';$('mCampaigns').textContent=campaigns.length.toLocaleString()}
+function renderCampaigns(){let q=($('campaignSearch')?.value||'').toLowerCase();$('campaignRows').innerHTML=campaigns.map((c,i)=>({c,i})).filter(({c})=>(c.name+c.audience).toLowerCase().includes(q)).map(({c,i})=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.audience)}</td><td>${esc(c.message.slice(0,48))}${c.message.length>48?'…':''}</td><td><span class="pill">${esc(c.status)}</span></td><td><button class="btn small" onclick="previewCampaign(${i})">Preview</button> <button class="btn small" onclick="deleteCampaign(${i})">Delete</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No campaigns yet. Create your first draft.</td></tr>';$('mCampaigns').textContent=campaigns.length.toLocaleString()}
 function previewCampaign(i){alert('Campaign: '+campaigns[i].name+'\\nAudience: '+campaigns[i].audience+'\\n\\n'+campaigns[i].message+'\\n\\nStatus: '+campaigns[i].status+'\\n\\nPreview only — no message sent.')}
 function renderAnalytics(){
  const set=(id,value)=>{const node=$(id);if(node)node.textContent=Number(value||0).toLocaleString();};
@@ -417,11 +417,7 @@ function saveSettings(){let s={url:$('sbUrl').value.trim(),key:$('sbKey').value.
 
 // Inbox records and ad drafts below are browser-local demo data; contacts, campaigns and AI settings gain workspace-scoped Supabase persistence when configured.
 let botConfig=read('bot_config',{name:'CONVORA Assistant',language:'Auto-detect',knowledge:'',instructions:'',handoff:true});
-let inboxRecords=read('inbox_records',[
- {name:'Aarav Sharma',message:'Can you share the latest offer?',assignee:'Unassigned',status:'Open'},
- {name:'Maya Singh',message:'Thank you, I received the order.',assignee:'Support team',status:'Pending'},
- {name:'Rohan Das',message:'My issue is resolved.',assignee:'Support team',status:'Resolved'}
-]);
+let inboxRecords=read('inbox_records',[]);
 let adDrafts=read('ad_drafts',[]);
 function updateBrainSummary(){const knowledge=$('botKnowledge')?$('botKnowledge').value:botConfig.knowledge;const language=$('botLanguage')?$('botLanguage').value:botConfig.language;const handoff=$('botHandoff')?$('botHandoff').checked:botConfig.handoff;const lines=String(knowledge||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if($('brainKnowledgeCount'))$('brainKnowledgeCount').textContent=lines.length;if($('brainLanguageSummary'))$('brainLanguageSummary').textContent=language||'Auto-detect';if($('brainHandoffSummary'))$('brainHandoffSummary').textContent=handoff?'Enabled':'Disabled'}
 function saveBotConfig(){botConfig={name:$('botName').value.trim()||'CONVORA Assistant',language:$('botLanguage').value,knowledge:$('botKnowledge').value,instructions:$('botInstructions').value,handoff:$('botHandoff').checked};write('bot_config',botConfig);updateBrainSummary();toast('AI Brain settings saved locally. Live AI is not connected yet.')}
@@ -447,13 +443,9 @@ const defaultPlans = {
 let planConfig=read('plan_config',defaultPlans);
 let billingPeriod=read('billing_period','monthly');
 let activePlan=read('active_plan','starter');
-let usage=read('usage',{contacts:126,messages:240,aiReplies:85,workflows:2});
+let usage=read('usage',{contacts:0,messages:0,aiReplies:0,workflows:0});
 let billingHistory=read('billing_history',[]);
-let demoCustomers=read('demo_customers',[
- {name:'Aarav Sharma',plan:'growth',billing:'monthly',status:'Trial'},
- {name:'Maya Singh',plan:'starter',billing:'annual',status:'Active'},
- {name:'Rohan Das',plan:'pro',billing:'monthly',status:'Past due'}
-]);
+let demoCustomers=read('demo_customers',[]);
 function saveLocal(k,v){write(k,v)}
 function setBilling(period){billingPeriod=period;saveLocal('billing_period',period);$('monthlyToggle').classList.toggle('active',period==='monthly');$('annualToggle').classList.toggle('active',period==='annual');renderSubscriptionPlans()}
 function money(n){return '₹'+Number(n).toLocaleString('en-IN')}

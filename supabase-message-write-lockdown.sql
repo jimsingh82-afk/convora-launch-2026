@@ -27,6 +27,10 @@ using (
 revoke all on table public.messages from public, anon, authenticated;
 grant select on table public.messages to authenticated;
 
+-- The webhook's service-role client must retain the permissions needed for
+-- message upserts and inbox reads after browser-facing grants are revoked.
+grant select, insert, update on table public.messages to service_role;
+
 commit;
 
 comment on policy "messages team read" on public.messages is

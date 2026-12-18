@@ -33,11 +33,13 @@ Annual prices in the dashboard are 10 monthly payments (two months discounted): 
 4. Run `supabase-auth-workspace.sql`.
 5. Run `supabase-upgrade-05.sql`.
 6. Run `supabase-india-upgrade.sql`.
-7. Run `supabase-membership-hardening.sql` to prevent admins from granting privileged roles or changing the workspace owner. Test this migration on a non-production project first.\n8. Run `supabase-tenant-integrity.sql` to prevent cross-workspace conversation/contact/message references. It performs a preflight check and stops if existing rows need repair; test on a non-production project first.
+7. Run `supabase-membership-hardening.sql` to prevent admins from granting privileged roles or changing the workspace owner. Test on a non-production project first.
+8. Run `supabase-tenant-integrity.sql` to prevent cross-workspace conversation/contact/message references. It performs a preflight check and stops if existing rows need repair; test on a non-production project first.
+9. Run `supabase-inbox-hardening.sql` to enforce one active thread per contact/channel and provider-message idempotency. Resolve any preflight errors and test on a non-production project first.
+10. Configure Supabase Auth redirect URLs for the deployed HTTPS domain.
+11. Enter only the Supabase Project URL and anon/publishable key in the app. Never use the service-role key in the browser.
 
 The WhatsApp webhook source under `supabase/functions/convora-whatsapp-webhook/` is a scaffold only. Its folder name does not match the already-configured Supabase function name; do not deploy it as-is, or you may create a second endpoint. Reconcile the names before any future deployment.
-8. Configure Supabase Auth redirect URLs for the deployed HTTPS domain.
-9. Enter only the Supabase Project URL and anon/publishable key in the app. Never use the service-role key in the browser.
 
 ## Android and iPhone native builds
 Requires Node.js 20+ and npm. Run:

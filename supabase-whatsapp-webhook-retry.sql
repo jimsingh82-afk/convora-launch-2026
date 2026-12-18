@@ -40,7 +40,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $function$
 declare
   v_updated boolean := false;
   v_new_rank integer;
@@ -86,7 +86,7 @@ begin
 
   return coalesce(v_updated, false);
 end;
-$;
+$function$;
 
 revoke all on function public.convora_apply_whatsapp_delivery_status(uuid, text, text, timestamptz, text, text) from public, anon, authenticated;
 grant execute on function public.convora_apply_whatsapp_delivery_status(uuid, text, text, timestamptz, text, text) to service_role;

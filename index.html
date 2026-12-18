@@ -483,7 +483,7 @@ async function convoraCreateWorkspace(){
    Campaign drafts and Chatbot settings. Provider sending/AI execution is not enabled. */
 (function(){
   const $c = id => document.getElementById(id);
-  let remoteWorkspaceId = null, remoteUserId = null, remoteReady = false, remoteBusy = false;
+  let remoteWorkspaceId = null, remoteUserId = null, remoteReady = false, remoteBusy = false, remoteReloadRequested = false;
   function dbToast(msg){ if(typeof toast==='function') toast(msg); }
   function dbClient(){ return typeof initConvoraSupabase==='function' ? initConvoraSupabase() : null; }
   function dbStatus(message, bad=false){
@@ -539,7 +539,7 @@ async function convoraCreateWorkspace(){
     if(typeof loadBotConfig==='function')loadBotConfig();
   }
   async function loadRemote(){
-    if(remoteBusy)return; remoteBusy=true;
+    if(remoteBusy){remoteReloadRequested=true;return;} remoteBusy=true;
     try{
       const c=dbClient(); if(!c){remoteReady=false;remoteWorkspaceId=null;remoteUserId=null;clearWorkspaceView();dbStatus('Backend not configured. Add Supabase URL and publishable key in Settings & API.');return;}
       const {data:{session},error}=await c.auth.getSession(); if(error)throw error;
@@ -554,6 +554,9 @@ async function convoraCreateWorkspace(){
       if(ct.error)throw ct.error;if(ca.error)throw ca.error;
       contacts=ct.data.map(x=>({id:x.id,name:x.name,phone:x.phone_e164,segment:x.segment||'',consent:x.whatsapp_opt_in?'Opted in':'Not opted in'}));
       campaigns=ca.data.map(x=>({id:x.id,name:x.name,audience:typeof x.audience_filter==='string'?x.audience_filter:(x.audience_filter?.label||'Custom audience'),message:x.message_body||'',status:(x.status||'draft').replace(/^./,s=>s.toUpperCase())}));
+      const {data:{session:latestSession},error:latestSessionError}=await c.auth.getSession();
+      if(latestSessionError)throw latestSessionError;
+      if(!latestSession||latestSession.user.id!==session.user.id)throw new Error('Account changed while workspace data was loading. Refreshing secure workspace state.');
       const botRow=bot||{};
       botConfig={name:botRow.assistant_name||'CONVORA Assistant',language:botRow.language||'Auto-detect',knowledge:botRow.knowledge_text||'',instructions:botRow.instructions||'',handoff:botRow.human_handoff!==false};
       remoteReady=true;
@@ -561,8 +564,8 @@ async function convoraCreateWorkspace(){
       if(typeof renderCampaigns==='function')renderCampaigns();
       if(typeof loadBotConfig==='function')loadBotConfig();
       dbStatus('Cloud connected · Workspace data is being saved to Supabase.');
-    }catch(e){remoteReady=false;remoteWorkspaceId=null;clearWorkspaceView();dbStatus('Cloud connection: '+(e.message||'Unable to load workspace data'),true);console.error('CONVORA cloud load',e);}
-    finally{remoteBusy=false;}
+    }catch(e){remoteReady=false;remoteWorkspaceId=null;remoteUserId=null;clearWorkspaceView();dbStatus('Cloud connection: '+(e.message||'Unable to load workspace data'),true);console.error('CONVORA cloud load',e);}
+    finally{remoteBusy=false;if(remoteReloadRequested){remoteReloadRequested=false;window.setTimeout(loadRemote,0);}}
   }
   async function requireCloud(){
     if(!remoteReady) await loadRemote();

@@ -2,3 +2,7 @@
 # Keep the worker secret private and rotate it if exposed.
 [functions.convora-whatsapp-outbound-worker]
 verify_jwt = false
+
+# User JWT verification is required for workspace invitations.
+[functions.convora-invite-workspace-member]
+verify_jwt = true

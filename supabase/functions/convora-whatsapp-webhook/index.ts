@@ -58,6 +58,7 @@ Deno.serve(async (req) => {
   // must map to exactly one connected workspace; never guess a tenant.
   let optOutsApplied = 0;
   let inboxMessagesStored = 0;
+  let deliveryReceiptsHandled = 0;
   try {
     const entries = (payload as any)?.entry;
     if (Array.isArray(entries)) {
@@ -227,13 +228,14 @@ Deno.serve(async (req) => {
               .eq("provider_message_id", providerMessageId)
               .or(`provider_status_at.is.null,provider_status_at.lte.${statusAt}`);
             if (receiptError) throw receiptError;
+            deliveryReceiptsHandled += 1;
           }
         }
       }
     }
 
     const { error: statusError } = await client.from("provider_webhook_events").update({
-      processing_status: inboxMessagesStored > 0 || optOutsApplied > 0 ? "processed" : "ignored",
+      processing_status: inboxMessagesStored > 0 || optOutsApplied > 0 || deliveryReceiptsHandled > 0 ? "processed" : "ignored",
       processed_at: new Date().toISOString()
     }).eq("provider", "whatsapp_cloud").eq("event_key", eventKey);
     if (statusError) throw statusError;
@@ -242,6 +244,6 @@ Deno.serve(async (req) => {
     await client.from("provider_webhook_events").update({ processing_status: "failed", error_message: "Inbound message processing failed" }).eq("provider", "whatsapp_cloud").eq("event_key", eventKey);
     return reply("Event stored; opt-out processing failed", 500);
   }
-  // Inbound messages are stored for Team Inbox; outbound sending is not implemented.
+  // Inbound messages and outbound delivery receipts are handled; outbound sending is not implemented.
   return reply(inboxMessagesStored > 0 ? "EVENT_RECEIVED_INBOX_STORED" : optOutsApplied > 0 ? "EVENT_RECEIVED_OPT_OUT_APPLIED" : "EVENT_RECEIVED");
 });

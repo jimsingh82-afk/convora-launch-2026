@@ -63,7 +63,7 @@ create table if not exists public.whatsapp_outbound_jobs (
   template_parameters jsonb not null default '[]'::jsonb,
   consent_verified_at timestamptz not null,
   status text not null default 'queued'
-    check (status in ('queued','processing','submitted','failed','cancelled')),
+    check (status in ('queued','processing','submitting','submitted','failed','cancelled','needs_reconciliation')),
   provider_message_id text,
   attempt_count integer not null default 0 check (attempt_count >= 0),
   claim_token uuid,
@@ -211,6 +211,19 @@ revoke all on function public.convora_enqueue_whatsapp_template(uuid,uuid,uuid,t
 grant execute on function public.convora_enqueue_whatsapp_template(uuid,uuid,uuid,text,jsonb,uuid) to authenticated;
 
 -- Claiming is service-role-only. Jobs have a short lease so a crashed worker can recover them.
+-- Persistent per-workspace rate control. The default is one reserved send per rolling minute.
+-- The worker can only consume a slot through the service-role claim RPC.
+create table if not exists public.whatsapp_outbound_rate_limits (
+  workspace_id uuid primary key references public.workspaces(id) on delete cascade,
+  window_started_at timestamptz not null default now(),
+  sends_reserved integer not null default 0 check (sends_reserved >= 0),
+  max_per_minute integer not null default 1 check (max_per_minute between 1 and 60),
+  updated_at timestamptz not null default now()
+);
+alter table public.whatsapp_outbound_rate_limits enable row level security;
+revoke all on public.whatsapp_outbound_rate_limits from public, anon, authenticated;
+grant all on public.whatsapp_outbound_rate_limits to service_role;
+
 create or replace function public.convora_claim_whatsapp_jobs(p_limit integer default 10)
 returns table (
   job_id uuid,
@@ -228,26 +241,41 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_candidate record;
+  v_rate public.whatsapp_outbound_rate_limits%rowtype;
+  v_claim_token uuid;
+  v_attempt_count integer;
+  v_claimed integer := 0;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'Service role required';
   end if;
 
-  -- A worker that repeatedly crashes must not leave exhausted jobs leased forever.
+  -- A worker crash after the durable submission marker is ambiguous. Never retry it.
+  update public.whatsapp_outbound_jobs
+     set status = 'needs_reconciliation',
+         claim_token = null,
+         lease_until = null,
+         last_error_code = 'SUBMISSION_OUTCOME_UNKNOWN',
+         last_error_message = 'Worker lease expired after submission was marked. Check Meta before any retry.',
+         updated_at = now()
+   where status = 'submitting'
+     and lease_until < now();
+
   update public.whatsapp_outbound_jobs
      set status = 'failed',
          claim_token = null,
          lease_until = null,
          last_error_code = 'MAX_ATTEMPTS_EXCEEDED',
-         last_error_message = 'Worker lease expired after the retry limit.',
+         last_error_message = 'Worker lease expired before submission after the retry limit.',
          updated_at = now()
    where status = 'processing'
      and lease_until < now()
      and attempt_count >= 5;
 
-  return query
-  with candidates as (
-    select j.id
+  for v_candidate in
+    select j.id, j.workspace_id
       from public.whatsapp_outbound_jobs j
       join public.contacts c
         on c.id = j.contact_id and c.workspace_id = j.workspace_id
@@ -270,37 +298,100 @@ begin
      order by j.created_at
      for update of j skip locked
      limit greatest(1, least(coalesce(p_limit, 10), 25))
-  ),
-  claimed as (
-    update public.whatsapp_outbound_jobs j
+  loop
+    insert into public.whatsapp_outbound_rate_limits (workspace_id)
+    values (v_candidate.workspace_id)
+    on conflict (workspace_id) do nothing;
+
+    select * into v_rate
+      from public.whatsapp_outbound_rate_limits
+     where workspace_id = v_candidate.workspace_id
+     for update;
+
+    if v_rate.window_started_at <= now() - interval '1 minute' then
+      update public.whatsapp_outbound_rate_limits
+         set window_started_at = now(), sends_reserved = 0, updated_at = now()
+       where workspace_id = v_candidate.workspace_id
+      returning * into v_rate;
+    end if;
+
+    -- A rate-limited job remains queued/failed and does not consume a send attempt.
+    if v_rate.sends_reserved >= v_rate.max_per_minute then
+      continue;
+    end if;
+
+    update public.whatsapp_outbound_rate_limits
+       set sends_reserved = sends_reserved + 1, updated_at = now()
+     where workspace_id = v_candidate.workspace_id;
+
+    update public.whatsapp_outbound_jobs
        set status = 'processing',
-           attempt_count = j.attempt_count + 1,
+           attempt_count = attempt_count + 1,
            claim_token = gen_random_uuid(),
            lease_until = now() + interval '5 minutes',
            last_attempt_at = now(),
            updated_at = now()
-      from candidates x
-     where j.id = x.id
-    returning j.id, j.workspace_id, j.contact_id, j.template_id,
-              j.template_parameters, j.claim_token, j.attempt_count
-  )
-  select cl.id, cl.workspace_id, cl.contact_id, c.phone_e164,
-         pcm.external_phone_number_id, t.template_name, t.language_code,
-         cl.template_parameters, cl.claim_token, cl.attempt_count
-    from claimed cl
-    join public.contacts c
-      on c.id = cl.contact_id and c.workspace_id = cl.workspace_id
-    join public.whatsapp_message_templates t
-      on t.id = cl.template_id and t.workspace_id = cl.workspace_id
-    join public.provider_connection_metadata pcm
-      on pcm.workspace_id = cl.workspace_id
-     and pcm.provider = 'whatsapp_cloud'
-     and pcm.connection_status = 'connected';
+     where id = v_candidate.id
+    returning claim_token, attempt_count into v_claim_token, v_attempt_count;
+
+    if v_claim_token is not null then
+      return query
+      select j.id, j.workspace_id, j.contact_id, c.phone_e164,
+             pcm.external_phone_number_id, t.template_name, t.language_code,
+             j.template_parameters, j.claim_token, j.attempt_count
+        from public.whatsapp_outbound_jobs j
+        join public.contacts c
+          on c.id = j.contact_id and c.workspace_id = j.workspace_id
+        join public.whatsapp_message_templates t
+          on t.id = j.template_id and t.workspace_id = j.workspace_id
+        join public.provider_connection_metadata pcm
+          on pcm.workspace_id = j.workspace_id
+         and pcm.provider = 'whatsapp_cloud'
+         and pcm.connection_status = 'connected'
+       where j.id = v_candidate.id;
+      v_claimed := v_claimed + 1;
+      if v_claimed >= greatest(1, least(coalesce(p_limit, 10), 25)) then
+        return;
+      end if;
+    end if;
+  end loop;
+end;
+$$;
+revoke all on function public.convora_claim_whatsapp_jobs(integer) from public, anon, authenticated;
+grant execute on function public.convora_claim_whatsapp_jobs(integer) to service_role;
+
+create or replace function public.convora_mark_whatsapp_submitting(
+  p_job_id uuid,
+  p_claim_token uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_updated integer;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'Service role required';
+  end if;
+
+  update public.whatsapp_outbound_jobs
+     set status = 'submitting',
+         lease_until = now() + interval '5 minutes',
+         updated_at = now()
+   where id = p_job_id
+     and status = 'processing'
+     and claim_token = p_claim_token
+     and lease_until > now();
+
+  get diagnostics v_updated = row_count;
+  return v_updated = 1;
 end;
 $$;
 
-revoke all on function public.convora_claim_whatsapp_jobs(integer) from public, anon, authenticated;
-grant execute on function public.convora_claim_whatsapp_jobs(integer) to service_role;
+revoke all on function public.convora_mark_whatsapp_submitting(uuid,uuid) from public, anon, authenticated;
+grant execute on function public.convora_mark_whatsapp_submitting(uuid,uuid) to service_role;
 
 create or replace function public.convora_finish_whatsapp_job(
   p_job_id uuid,
@@ -321,7 +412,7 @@ begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'Service role required';
   end if;
-  if p_status not in ('submitted','failed','cancelled') then
+  if p_status not in ('submitted','failed','cancelled','needs_reconciliation') then
     raise exception 'Invalid final job status';
   end if;
   if p_status = 'submitted' and nullif(p_provider_message_id, '') is null then
@@ -330,25 +421,24 @@ begin
 
   update public.whatsapp_outbound_jobs
      set status = p_status,
-         provider_message_id = case when p_status = 'submitted' then p_provider_message_id else provider_message_id end,
-         last_error_code = case when p_status = 'failed' then left(p_error_code, 80) else null end,
-         last_error_message = case when p_status = 'failed' then left(p_error_message, 500) else null end,
+         provider_message_id = case when p_provider_message_id is not null then p_provider_message_id else provider_message_id end,
+         last_error_code = case when p_status in ('failed','needs_reconciliation','cancelled') then left(p_error_code, 80) else null end,
+         last_error_message = case when p_status in ('failed','needs_reconciliation','cancelled') then left(p_error_message, 500) else null end,
          claim_token = null,
          lease_until = null,
          updated_at = now()
    where id = p_job_id
-     and status = 'processing'
+     and status in ('processing','submitting')
      and claim_token = p_claim_token;
 
   get diagnostics v_updated = row_count;
   return v_updated = 1;
 end;
 $$;
-
 revoke all on function public.convora_finish_whatsapp_job(uuid,uuid,text,text,text,text) from public, anon, authenticated;
 grant execute on function public.convora_finish_whatsapp_job(uuid,uuid,text,text,text,text) to service_role;
 
 comment on table public.whatsapp_outbound_jobs is
-'Protected outbound queue only. A separate reviewed server worker is required to call Meta; no automatic sending is implemented.';
+'Protected outbound queue with persistent workspace rate reservations and a durable pre-submission marker. Ambiguous submissions require manual reconciliation.';
 comment on table public.whatsapp_message_templates is
 'Workspace template registry. Approval state must be synchronized against Meta before live use.';

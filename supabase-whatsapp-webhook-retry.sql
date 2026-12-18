@@ -1,6 +1,15 @@
 -- CONVORA: recoverable, atomic WhatsApp webhook event claims.
--- Run AFTER supabase-upgrade-05.sql. Source changes must be deployed only after
--- this migration is applied and staging retry/concurrency tests pass.
+-- Run AFTER supabase-upgrade-05.sql and supabase-inbox-hardening.sql.
+-- This migration also enforces the full provider_message_id unique index required
+-- by the webhook's PostgREST upsert. If duplicate non-null IDs exist, resolve them
+-- before applying; index creation will stop safely. Source changes must be deployed
+-- only after this migration is applied and staging retry/concurrency tests pass.
+
+-- PostgREST upsert(onConflict: 'provider_message_id') requires a non-partial
+-- unique index. Multiple NULL values remain permitted by PostgreSQL unique indexes.
+drop index if exists public.messages_provider_message_id_idx;
+create unique index if not exists messages_provider_message_id_global_uidx
+  on public.messages(provider_message_id);
 
 alter table public.provider_webhook_events
   add column if not exists processing_started_at timestamptz,

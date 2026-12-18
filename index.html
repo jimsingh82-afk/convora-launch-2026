@@ -196,7 +196,7 @@ button,.nav,.field{touch-action:manipulation}input,select,textarea{font-size:16p
 <section class="page" id="inbox">
  <div class="welcome"><div><div class="eyebrow">CUSTOMER SUPPORT</div><h1>Team Inbox</h1><div class="muted" id="inboxDescription">Connect your cloud workspace to load WhatsApp conversations.</div></div><span class="pill gray" id="inboxModeBadge">Local demo records</span></div>
  <div class="settings-note" id="inboxStorageNote">Cloud mode loads conversation transcripts on demand and supports status changes. Replies, agent assignment and real-time push updates are not enabled. Sample records are local previews only.</div>
- <div class="panel"><div class="toolbar"><input class="field search" id="inboxSearch" placeholder="Search customers or messages" oninput="renderInbox()"><select class="field" id="inboxStatusFilter" onchange="renderInbox()"><option>All statuses</option><option>Open</option><option>Pending</option><option>Resolved</option><option>Closed</option></select></div><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Last message</th><th>Assignment status</th><th>Status</th><th>Change status</th></tr></thead><tbody id="inboxRows"></tbody></table></div></div>
+ <div class="panel"><div class="toolbar"><input class="field search" id="inboxSearch" placeholder="Search customers or messages" oninput="renderInbox()"><select class="field" id="inboxStatusFilter" onchange="renderInbox()"><option>All statuses</option><option>Open</option><option>Pending</option><option>Resolved</option><option>Closed</option></select></div><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Last message</th><th>Assigned agent</th><th>Status</th><th>Change status</th></tr></thead><tbody id="inboxRows"></tbody></table></div></div>
  <div class="panel" id="inboxConversationPanel" aria-live="polite"><div class="panel-head"><div><h3 id="inboxConversationTitle">Conversation transcript</h3><div class="panel-sub" id="inboxConversationMeta">Select a cloud conversation to load its messages.</div></div><div class="toolbar" style="margin:0"><button class="btn small" id="inboxRefreshConversation" onclick="refreshInboxConversation()" disabled>↻ Refresh</button><button class="btn small" onclick="closeInboxConversation()">Close</button></div></div><div id="inboxTranscript" class="empty">No conversation selected.</div><div class="settings-note" style="margin:14px 0 0">Reply sending is not enabled. Do not use this view to assume a response has been sent.</div></div>
 </section>
 <section class="page" id="ads">
@@ -328,7 +328,7 @@ function updateBrainSummary(){const knowledge=$('botKnowledge')?$('botKnowledge'
 function saveBotConfig(){botConfig={name:$('botName').value.trim()||'CONVORA Assistant',language:$('botLanguage').value,knowledge:$('botKnowledge').value,instructions:$('botInstructions').value,handoff:$('botHandoff').checked};write('bot_config',botConfig);updateBrainSummary();toast('AI Brain settings saved locally. Live AI is not connected yet.')}
 function loadBotConfig(){if(!$('botName'))return;$('botName').value=botConfig.name;$('botLanguage').value=botConfig.language;$('botKnowledge').value=botConfig.knowledge;$('botInstructions').value=botConfig.instructions;$('botHandoff').checked=botConfig.handoff;$('botKnowledge').oninput=updateBrainSummary;$('botLanguage').onchange=updateBrainSummary;$('botHandoff').onchange=updateBrainSummary;updateBrainSummary()}
 function previewBotReply(){const q=$('botQuestion').value.trim();if(!q)return;const transcript=$('botTranscript');const knowledge=$('botKnowledge')?$('botKnowledge').value:botConfig.knowledge;const assistantName=$('botName')?.value.trim()||botConfig.name||'CONVORA Assistant';const handoff=$('botHandoff')?$('botHandoff').checked:botConfig.handoff;const tokenize=value=>String(value||'').toLocaleLowerCase().split(/[^\p{L}\p{N}₹]+/u).filter(x=>x.length>1);const stop=new Set(['the','and','for','what','when','where','which','with','your','you','are','is','our','can','how','does','this','that','please','का','की','के','है','हैं','में','और','क्या','कब','कहाँ','कहां','मुझे','आप','हम']);const terms=[...new Set(tokenize(q).filter(x=>!stop.has(x)))];const lines=String(knowledge||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);let best='',bestScore=0;for(const line of lines){const words=new Set(tokenize(line));let score=0;for(const term of terms){if(words.has(term))score+=term.length>3?2:1;}if(score>bestScore){bestScore=score;best=line}}const wantsHuman=/human|person|agent|support|team member|call me|इंसान|व्यक्ति|कर्मचारी|बात करें|किसी से बात/i.test(q);let answer;if(wantsHuman&&handoff){answer='I recommend handing this request to a team member. No message was sent.'}else if(best&&bestScore>0){answer='Closest knowledge match: '+best+'\n\nThis is a local keyword lookup, not an AI-generated answer.'}else if(handoff){answer='I could not find a reliable match in the saved knowledge base. A team member should review this question.'}else{answer='I could not find this information. Add the correct fact to the knowledge base before using it with customers.'}transcript.innerHTML='<div><strong style="color:var(--gold2)">Customer</strong><p>'+esc(q)+'</p></div><div><strong style="color:var(--gold2)">'+esc(assistantName)+'</strong><p style="white-space:pre-wrap">'+esc(answer)+'</p></div>';$('botQuestion').value='';}
-function renderInbox(){if(!$('inboxRows'))return;let q=($('inboxSearch').value||'').toLowerCase(),f=$('inboxStatusFilter').value;let rows=inboxRecords.map((x,i)=>({...x,i})).filter(x=>(f==='All statuses'||x.status===f)&&(x.name+' '+x.message+' '+x.assignee).toLowerCase().includes(q));$('inboxRows').innerHTML=rows.map(x=>`<tr><td><button class="btn small" onclick="openInboxConversation(${x.i})">${esc(x.name)} · View</button></td><td>${esc(x.message)}</td><td>${esc(x.assignee)}</td><td><span class="pill ${x.status==='Open'?'green':'gray'}">${esc(x.status)}</span></td><td><select class="field" style="padding:6px" onchange="changeInboxStatus(${x.i},this.value)"><option ${x.status==='Open'?'selected':''}>Open</option><option ${x.status==='Pending'?'selected':''}>Pending</option><option ${x.status==='Resolved'?'selected':''}>Resolved</option><option ${x.status==='Closed'?'selected':''}>Closed</option></select></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No conversations found.</td></tr>'}
+function renderInbox(){if(!$('inboxRows'))return;let q=($('inboxSearch').value||'').toLowerCase(),f=$('inboxStatusFilter').value;let rows=inboxRecords.map((x,i)=>({...x,i})).filter(x=>(f==='All statuses'||x.status===f)&&(x.name+' '+x.message+' '+x.assignee).toLowerCase().includes(q));const members=window.convoraInboxMembers||[],canAssign=!!window.convoraCanAssignInbox;$('inboxRows').innerHTML=rows.map(x=>{const assignment=canAssign&&x.id?`<select class="field" style="padding:6px;min-width:145px" aria-label="Assign ${esc(x.name)}" onchange="assignInboxConversation(${x.i},this.value)"><option value="" ${!x.assignedTo?'selected':''}>Unassigned</option>${members.filter(m=>m.role==='agent').map(m=>`<option value="${esc(m.id)}" ${x.assignedTo===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select>`:esc(x.assignee);return `<tr><td><button class="btn small" onclick="openInboxConversation(${x.i})">${esc(x.name)} · View</button></td><td>${esc(x.message)}</td><td>${assignment}</td><td><span class="pill ${x.status==='Open'?'green':'gray'}">${esc(x.status)}</span></td><td><select class="field" style="padding:6px" onchange="changeInboxStatus(${x.i},this.value)"><option ${x.status==='Open'?'selected':''}>Open</option><option ${x.status==='Pending'?'selected':''}>Pending</option><option ${x.status==='Resolved'?'selected':''}>Resolved</option><option ${x.status==='Closed'?'selected':''}>Closed</option></select></td></tr>`}).join('')||'<tr><td colspan="5" class="empty">No conversations found.</td></tr>'}
 function changeInboxStatus(i,status){inboxRecords[i].status=status;write('inbox_records',inboxRecords);renderInbox();toast('Sample conversation updated.')}
 function showAdForm(){$('adFormPanel').style.display='block';$('adFormPanel').scrollIntoView({behavior:'smooth'})}
 function hideAdForm(){$('adFormPanel').style.display='none'}
@@ -485,7 +485,7 @@ async function convoraCreateWorkspace(){
    Campaign drafts and Chatbot settings. Provider sending/AI execution is not enabled. */
 (function(){
   const $c = id => document.getElementById(id);
-  let remoteWorkspaceId = null, remoteUserId = null, remoteReady = false, remoteBusy = false, remoteReloadRequested = false;
+  let remoteWorkspaceId = null, remoteUserId = null, remoteRole = null, remoteMembers = [], remoteReady = false, remoteBusy = false, remoteReloadRequested = false;
   function dbToast(msg){ if(typeof toast==='function') toast(msg); }
   function dbClient(){ return typeof initConvoraSupabase==='function' ? initConvoraSupabase() : null; }
   function dbStatus(message, bad=false){
@@ -520,7 +520,7 @@ async function convoraCreateWorkspace(){
       .select('workspace_id,role').eq('user_id',session.user.id).limit(1).maybeSingle();
     if(error) throw error;
     if(!data) throw new Error('No workspace found. Sign in and create your workspace in Settings & API.');
-    remoteWorkspaceId=data.workspace_id;
+    remoteWorkspaceId=data.workspace_id;remoteRole=data.role;
     return remoteWorkspaceId;
   }
   async function ensureBotRow(c,wid){
@@ -534,7 +534,7 @@ async function convoraCreateWorkspace(){
     if(ins.error) throw ins.error; return ins.data;
   }
   function clearWorkspaceView(){
-    contacts=[]; campaigns=[]; inboxRecords=[];
+    contacts=[]; campaigns=[]; inboxRecords=[];remoteMembers=[];remoteRole=null;window.convoraInboxMembers=[];window.convoraCanAssignInbox=false;
     const inboxBadge=$c('inboxModeBadge'),inboxDesc=$c('inboxDescription'),inboxNote=$c('inboxStorageNote');
     if(inboxBadge){inboxBadge.textContent='Local demo records';inboxBadge.className='pill gray';}
     if(inboxDesc)inboxDesc.textContent='Connect your cloud workspace to load WhatsApp conversations.';
@@ -554,13 +554,19 @@ async function convoraCreateWorkspace(){
       if(!session){remoteReady=false;remoteWorkspaceId=null;remoteUserId=null;clearWorkspaceView();dbStatus('Supabase configured · Sign in and create a workspace to enable cloud data.');return;}
       if(remoteUserId && remoteUserId!==session.user.id){remoteReady=false;remoteWorkspaceId=null;clearWorkspaceView();}
       const wid=await getWorkspace(c);
-      const [ct,ca,bot,cv]=await Promise.all([
+      const [ct,ca,bot,cv,wm]=await Promise.all([
         c.from('contacts').select('id,name,phone_e164,segment,whatsapp_opt_in,opted_out_at').eq('workspace_id',wid).order('created_at',{ascending:false}),
         c.from('campaigns').select('id,name,audience_filter,message_body,status').eq('workspace_id',wid).order('created_at',{ascending:false}),
         ensureBotRow(c,wid),
-        c.from('conversations').select('id,status,last_message_at,assigned_to,contacts(name)').eq('workspace_id',wid).eq('channel','whatsapp').order('last_message_at',{ascending:false}).limit(100)
+        c.from('conversations').select('id,status,last_message_at,assigned_to,contacts(name)').eq('workspace_id',wid).eq('channel','whatsapp').order('last_message_at',{ascending:false}).limit(100),
+        c.from('workspace_members').select('user_id,role').eq('workspace_id',wid).in('role',['owner','admin','manager','agent'])
       ]);
-      if(ct.error)throw ct.error;if(ca.error)throw ca.error;if(cv.error)throw cv.error;
+      if(ct.error)throw ct.error;if(ca.error)throw ca.error;if(cv.error)throw cv.error;if(wm.error)throw wm.error;
+      const memberIds=(wm.data||[]).map(m=>m.user_id);let profileRows=[];
+      if(memberIds.length){const {data,error}=await c.from('profiles').select('id,full_name').in('id',memberIds);if(error)throw error;profileRows=data||[];}
+      const profileById=new Map(profileRows.map(p=>[p.id,p.full_name||'Team member']));
+      remoteMembers=(wm.data||[]).map(m=>({id:m.user_id,role:m.role,name:profileById.get(m.user_id)||'Team member'}));
+      window.convoraInboxMembers=remoteMembers;window.convoraCanAssignInbox=['owner','admin','manager'].includes(remoteRole);
       const conversationIds=cv.data.map(x=>x.id);
       let latestMessages=new Map();
       if(conversationIds.length){
@@ -568,7 +574,7 @@ async function convoraCreateWorkspace(){
         if(msgError)throw msgError;
         for(const m of msgRows||[])if(!latestMessages.has(m.conversation_id))latestMessages.set(m.conversation_id,m);
       }
-      inboxRecords=cv.data.map(x=>{const contact=Array.isArray(x.contacts)?x.contacts[0]:x.contacts;const last=latestMessages.get(x.id);return {id:x.id,name:contact?.name||'WhatsApp contact',message:last?.body||(last?'[Message]':'No messages yet'),assignee:x.assigned_to?'Assigned':'Unassigned',status:(x.status||'open').replace(/^./,s=>s.toUpperCase()),lastMessageAt:x.last_message_at||last?.created_at||''};});
+      inboxRecords=cv.data.map(x=>{const contact=Array.isArray(x.contacts)?x.contacts[0]:x.contacts;const last=latestMessages.get(x.id);const assigned=remoteMembers.find(m=>m.id===x.assigned_to);return {id:x.id,name:contact?.name||'WhatsApp contact',message:last?.body||(last?'[Message]':'No messages yet'),assignedTo:x.assigned_to||null,assignee:assigned?.name||(x.assigned_to?'Assigned':'Unassigned'),status:(x.status||'open').replace(/^./,s=>s.toUpperCase()),lastMessageAt:x.last_message_at||last?.created_at||''};});
       contacts=ct.data.map(x=>({id:x.id,name:x.name,phone:x.phone_e164,segment:x.segment||'',consent:x.whatsapp_opt_in?'Opted in':(x.opted_out_at?'Opted out':'Not opted in')}));
       campaigns=ca.data.map(x=>({id:x.id,name:x.name,audience:typeof x.audience_filter==='string'?x.audience_filter:(x.audience_filter?.label||'Custom audience'),message:x.message_body||'',status:(x.status||'draft').replace(/^./,s=>s.toUpperCase())}));
       const {data:{session:latestSession},error:latestSessionError}=await c.auth.getSession();
@@ -718,6 +724,18 @@ async function convoraCreateWorkspace(){
     if(body){body.className='empty';body.textContent='No conversation selected.';}
     if(refresh)refresh.disabled=true;
   };
+  window.assignInboxConversation=async function(i,assigneeId){
+    const item=inboxRecords[i];if(!item||!item.id)return;
+    if(!window.convoraCanAssignInbox){dbToast('Only workspace owners, admins and managers can assign conversations.');return;}
+    const selected=assigneeId||null;
+    if(selected&&!remoteMembers.some(m=>m.id===selected&&m.role==='agent')){dbToast('Choose an active workspace agent.');renderInbox();return;}
+    try{
+      const {c,wid}=await requireCloud();
+      const {error}=await c.rpc('convora_assign_conversation',{p_workspace_id:wid,p_conversation_id:item.id,p_assignee_id:selected});
+      if(error)throw error;
+      await loadRemote();dbToast(selected?'Conversation assigned to the agent.':'Conversation unassigned.');
+    }catch(e){dbToast(e.message||'Could not assign conversation.');renderInbox();}
+  };
   window.changeInboxStatus=async function(i,status){
     const item=inboxRecords[i];if(!item)return;
     const normalized=String(status).toLowerCase();
@@ -725,7 +743,7 @@ async function convoraCreateWorkspace(){
       if(dbClient()){
         if(!item.id)throw new Error('This is a sample record, not a cloud conversation.');
         const {c,wid}=await requireCloud();
-        const {error}=await c.from('conversations').update({status:normalized}).eq('workspace_id',wid).eq('id',item.id);
+        const {error}=await c.rpc('convora_set_conversation_status',{p_workspace_id:wid,p_conversation_id:item.id,p_status:normalized});
         if(error)throw error;
         await loadRemote();dbToast('Conversation status updated in Supabase.');
       }else{

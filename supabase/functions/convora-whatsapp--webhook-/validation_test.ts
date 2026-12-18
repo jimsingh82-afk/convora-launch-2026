@@ -39,11 +39,15 @@ Deno.test("reads a body within the configured limit", async () => {
 });
 
 Deno.test("rejects a declared oversized body before reading", async () => {
-  const req = new Request("https://example.test/webhook", {
-    method: "POST",
-    headers: { "content-length": "101" },
-    body: "x",
-  });
+  const req = {
+    headers: new Headers({ "content-length": "101" }),
+    body: new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("x"));
+        controller.close();
+      },
+    }),
+  } as unknown as Request;
   let rejected = false;
   try { await readBoundedBody(req, 100); } catch (error) {
     rejected = error instanceof Error && error.message === "Webhook body too large";

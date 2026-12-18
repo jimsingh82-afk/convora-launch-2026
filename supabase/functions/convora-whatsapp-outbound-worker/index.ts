@@ -236,10 +236,11 @@ Deno.serve(async (req) => {
       return json({ status: "needs_reconciliation", job_id: job.job_id }, 200);
     }
 
-    const { error: conversationUpdateError } = await db.from("conversations")
+    const { data: updatedConversation, error: conversationUpdateError } = await db.from("conversations")
       .update({ last_message_at: new Date().toISOString() })
-      .eq("id", thread.id).eq("workspace_id", job.workspace_id);
-    if (conversationUpdateError) {
+      .eq("id", thread.id).eq("workspace_id", job.workspace_id)
+      .select("id").maybeSingle();
+    if (conversationUpdateError || !updatedConversation) {
       await finish(db, job, "needs_reconciliation", providerMessageId,
         "CONVERSATION_UPDATE_FAILED", safeText(conversationUpdateError.message));
       return json({ status: "needs_reconciliation", job_id: job.job_id }, 200);

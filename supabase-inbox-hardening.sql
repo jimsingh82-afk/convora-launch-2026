@@ -23,8 +23,9 @@ create unique index if not exists conversations_one_active_thread_uidx
 on public.conversations(workspace_id, contact_id, channel)
 where contact_id is not null and status in ('open','pending');
 
--- A provider message ID is globally unique when supplied. NULL remains allowed
+-- Replace the earlier partial index with a full unique index. NULL remains allowed
 -- for locally-created messages and providers that do not issue IDs.
+drop index if exists public.messages_provider_message_id_idx;
 create unique index if not exists messages_provider_message_id_global_uidx
 on public.messages(provider_message_id);
 

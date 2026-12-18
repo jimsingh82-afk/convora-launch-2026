@@ -725,8 +725,8 @@ async function convoraCreateWorkspace(){
     try{
       if(dbClient()){
         if(!item.id)throw new Error('This contact is not confirmed in the cloud workspace, so its consent cannot be updated here.');
-        const {c}=await requireCloud();
-        const {error}=await c.from('contacts').update({whatsapp_opt_in:false,opted_out_at:new Date().toISOString()}).eq('id',item.id);
+        const {c,wid}=await requireCloud();
+        const {error}=await c.from('contacts').update({whatsapp_opt_in:false,opted_out_at:new Date().toISOString()}).eq('id',item.id).eq('workspace_id',wid);
         if(error)throw error;await loadRemote();dbToast('Contact marked opted out in Supabase.');
       }else{item.consent='Opted out';write('contacts',contacts);renderContacts();dbToast('Contact marked opted out locally.');}
     }catch(e){dbToast(e.message||'Could not update contact consent.');}
@@ -735,7 +735,7 @@ async function convoraCreateWorkspace(){
     if(!confirm('Remove this contact?'))return;
     const item=contacts[i];
     try{
-      if(dbClient()){const {c,wid}=await requireCloud(); if(!item?.id) throw new Error('This contact is not confirmed in the cloud workspace, so it cannot be removed here.');const {error}=await c.from('contacts').delete().eq('id',item.id);if(error)throw error;await loadRemote();}
+      if(dbClient()){const {c,wid}=await requireCloud(); if(!item?.id) throw new Error('This contact is not confirmed in the cloud workspace, so it cannot be removed here.');const {error}=await c.from('contacts').delete().eq('id',item.id).eq('workspace_id',wid);if(error)throw error;await loadRemote();}
       else{contacts.splice(i,1);write('contacts',contacts);renderContacts();}
     }catch(e){dbToast(e.message||'Could not remove contact.');}
   };

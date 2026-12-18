@@ -59,7 +59,7 @@ export function isValidWebhookPayload(payload: unknown): boolean {
 
 // Meta timestamps are Unix seconds. Keep them within JavaScript's valid Date range.
 export function parseProviderTimestamp(value: unknown): string | null {
-  const seconds = typeof value === "number" ? value : typeof value === "string" && /^\\d+$/.test(value) ? Number(value) : NaN;
+  const seconds = typeof value === "number" ? value : typeof value === "string" && /^\d+$/.test(value) ? Number(value) : NaN;
   if (!Number.isSafeInteger(seconds) || seconds <= 0 || seconds > 8_640_000_000_000) return null;
   const date = new Date(seconds * 1000);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();

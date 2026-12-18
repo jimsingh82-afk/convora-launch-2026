@@ -1,5 +1,7 @@
 // CONVORA Upgrade 05 — WhatsApp Cloud API webhook receiver scaffold.
-// Deploy with: supabase functions deploy convora-whatsapp-webhook
+// IMPORTANT: This folder name does not match the already-configured Supabase function name.
+// Do not deploy this folder as-is; doing so would create a separate webhook endpoint.
+// Reconcile the folder and deployed function name before any future deployment.
 // Configure secrets: WHATSAPP_VERIFY_TOKEN, META_APP_SECRET, SUPABASE_URL,
 // SUPABASE_SERVICE_ROLE_KEY. Never expose these values to the browser.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";

@@ -2,6 +2,8 @@
 export const MAX_WEBHOOK_BODY_BYTES = 1_048_576;
 export const MAX_WEBHOOK_ENTRIES = 100;
 export const MAX_WEBHOOK_CHANGES_PER_ENTRY = 100;
+// Bound downstream database work per signed request, not only JSON byte size.
+export const MAX_WEBHOOK_ITEMS = 250;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -47,11 +49,19 @@ export async function readBoundedBody(req: Request, maxBytes: number): Promise<s
 export function isValidWebhookPayload(payload: unknown): boolean {
   if (!isRecord(payload) || !Array.isArray(payload.entry)) return false;
   if (payload.entry.length < 1 || payload.entry.length > MAX_WEBHOOK_ENTRIES) return false;
+  let itemCount = 0;
   for (const entry of payload.entry) {
     if (!isRecord(entry) || !Array.isArray(entry.changes)) return false;
     if (entry.changes.length < 1 || entry.changes.length > MAX_WEBHOOK_CHANGES_PER_ENTRY) return false;
     for (const change of entry.changes) {
       if (!isRecord(change) || typeof change.field !== "string" || !isRecord(change.value)) return false;
+      const messages = change.value.messages;
+      const statuses = change.value.statuses;
+      if (messages !== undefined && !Array.isArray(messages)) return false;
+      if (statuses !== undefined && !Array.isArray(statuses)) return false;
+      itemCount += (Array.isArray(messages) ? messages.length : 0)
+        + (Array.isArray(statuses) ? statuses.length : 0);
+      if (itemCount > MAX_WEBHOOK_ITEMS) return false;
     }
   }
   return true;

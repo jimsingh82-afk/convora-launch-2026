@@ -40,7 +40,7 @@
 - [ ] Configure the WhatsApp phone-number ID to exactly one connected workspace in `provider_connection_metadata`.
 - [ ] Deploy the verified webhook and message-processing functions only after staging tests.
 - [ ] Send a real inbound STOP test from an opted-in test contact and verify cloud opt-out, event status and logs.
-- [ ] Send a normal inbound message and verify it is stored and appears in Team Inbox (currently not implemented).
+- [ ] Send a normal inbound message and verify it is stored and appears in the cloud conversation list.\n- [ ] Confirm the current Team Inbox is a conversation list/status manager only; transcript view, agent assignment, outbound replies and realtime updates still need implementation.
 - [ ] Implement approved-template sending, opt-in evidence and opt-out handling.
 - [ ] Add AI provider server-side with rate limits, usage caps and human handoff.
 - [ ] Test delivery, retries, idempotency and audit trails.

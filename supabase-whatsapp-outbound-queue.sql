@@ -78,6 +78,9 @@ create table if not exists public.whatsapp_outbound_jobs (
   unique(workspace_id, idempotency_key)
 );
 
+alter table public.whatsapp_outbound_jobs
+  add column if not exists next_attempt_at timestamptz not null default now();
+
 -- Keep the expanded lifecycle constraint correct even if this script is rerun.
 alter table public.whatsapp_outbound_jobs drop constraint if exists whatsapp_outbound_jobs_status_check;
 alter table public.whatsapp_outbound_jobs add constraint whatsapp_outbound_jobs_status_check

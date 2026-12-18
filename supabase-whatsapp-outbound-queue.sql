@@ -77,6 +77,11 @@ create table if not exists public.whatsapp_outbound_jobs (
   unique(workspace_id, idempotency_key)
 );
 
+-- Keep the expanded lifecycle constraint correct even if this script is rerun.
+alter table public.whatsapp_outbound_jobs drop constraint if exists whatsapp_outbound_jobs_status_check;
+alter table public.whatsapp_outbound_jobs add constraint whatsapp_outbound_jobs_status_check
+  check (status in ('queued','processing','submitting','submitted','failed','cancelled','needs_reconciliation'));
+
 create index if not exists whatsapp_outbound_jobs_queue_idx
   on public.whatsapp_outbound_jobs(status, created_at)
   where status in ('queued','failed');
@@ -295,6 +300,30 @@ begin
        and c.opted_in_at is not null
        and c.opted_out_at is null
        and t.approval_status = 'approved'
+       -- Select at most the oldest eligible job per workspace so a throttled
+       -- workspace cannot block other workspaces behind its queue backlog.
+       and j.id = (
+         select first_job.id
+           from public.whatsapp_outbound_jobs first_job
+           join public.contacts first_contact
+             on first_contact.id = first_job.contact_id
+            and first_contact.workspace_id = first_job.workspace_id
+           join public.whatsapp_message_templates first_template
+             on first_template.id = first_job.template_id
+            and first_template.workspace_id = first_job.workspace_id
+          where first_job.workspace_id = j.workspace_id
+            and first_job.attempt_count < 5
+            and (
+              first_job.status in ('queued','failed')
+              or (first_job.status = 'processing' and first_job.lease_until < now())
+            )
+            and first_contact.whatsapp_opt_in is true
+            and first_contact.opted_in_at is not null
+            and first_contact.opted_out_at is null
+            and first_template.approval_status = 'approved'
+          order by first_job.created_at, first_job.id
+          limit 1
+       )
      order by j.created_at
      for update of j skip locked
      limit greatest(1, least(coalesce(p_limit, 10), 25))

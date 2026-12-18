@@ -11,6 +11,15 @@ drop index if exists public.messages_provider_message_id_idx;
 create unique index if not exists messages_provider_message_id_global_uidx
   on public.messages(provider_message_id);
 
+-- A connected WhatsApp phone-number ID must belong to at most one workspace.
+-- This prevents ambiguous cross-tenant routing; resolve any existing duplicates
+-- before applying this migration. Disconnected historical rows do not block reuse.
+create unique index if not exists provider_connection_whatsapp_phone_connected_uidx
+  on public.provider_connection_metadata(provider, external_phone_number_id)
+  where provider = 'whatsapp_cloud'
+    and connection_status = 'connected'
+    and external_phone_number_id is not null;
+
 alter table public.provider_webhook_events
   add column if not exists processing_started_at timestamptz,
   add column if not exists processing_token uuid;

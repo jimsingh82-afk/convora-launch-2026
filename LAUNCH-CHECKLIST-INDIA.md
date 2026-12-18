@@ -22,7 +22,7 @@
 - [ ] Keep `WHATSAPP_SENDING_ENABLED` unset/false; configure the outbound worker only in a non-production project first.
 - [ ] Set `CONVORA_OUTBOUND_WORKER_SECRET`, `WHATSAPP_ACCESS_TOKEN`, `META_GRAPH_API_VERSION`, `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as Edge Function secrets only; never expose them in browser code or Git.
 - [ ] Test disabled mode returns without claiming jobs; test valid/invalid worker authentication, Meta 429 handling, permanent errors, ambiguous timeouts, message persistence and webhook delivery receipts.
-- [ ] Implement durable per-workspace rate limiting and reconcile uncertain provider submissions before considering production sending.
+- [ ] Verify `whatsapp_outbound_rate_limits` defaults to one reservation per workspace per rolling minute; test concurrent workers and confirm rate-limited jobs do not consume attempts.\n- [ ] Verify `convora_mark_whatsapp_submitting` persists before the Meta request; simulate a crash after the marker and confirm the expired job becomes `needs_reconciliation` and is never auto-retried.\n- [ ] Reconcile uncertain submissions against Meta before any manual retry; this is duplicate-risk reduction, not an exactly-once guarantee.
 - [ ] Test backup and restore.
 
 ## Indian payments and compliance

@@ -107,10 +107,9 @@ Deno.serve(async (req) => {
             };
             const body = textBody || bodyByType[messageType] || "[Unsupported WhatsApp message]";
             const receivedAt = parseProviderTimestamp(message?.timestamp);
-            // Invalid provider timestamps are not replaced with server time: doing
-            // so could reorder inbox history or make stale messages appear new.
-            if (!receivedAt) continue;
-
+            // Consent withdrawal must never be discarded merely because a provider
+            // timestamp is missing or malformed. Use server receipt time only for
+            // the opt-out audit field; never use it to order inbox messages.
             const profile = Array.isArray(value?.contacts)
               ? value.contacts.find((item: any) => String(item?.wa_id ?? "") === sender)
               : null;
@@ -135,14 +134,19 @@ Deno.serve(async (req) => {
             if (contactError || !contact) throw contactError ?? new Error("Inbound contact could not be loaded");
 
             if (isOptOut) {
+              const optOutRecordedAt = receivedAt ?? new Date().toISOString();
               const { error: optOutError, count } = await client
                 .from("contacts")
-                .update({ whatsapp_opt_in: false, opted_out_at: receivedAt }, { count: "exact" })
+                .update({ whatsapp_opt_in: false, opted_out_at: optOutRecordedAt }, { count: "exact" })
                 .eq("workspace_id", connection.workspace_id)
                 .eq("id", contact.id);
               if (optOutError) throw optOutError;
               if (count && count > 0) optOutsApplied += count;
             }
+
+            // A malformed timestamp may not be used for inbox ordering, but an
+            // explicit STOP/UNSUBSCRIBE above has already been honored.
+            if (!receivedAt) continue;
 
             let { data: thread, error: threadError } = await client
               .from("conversations")

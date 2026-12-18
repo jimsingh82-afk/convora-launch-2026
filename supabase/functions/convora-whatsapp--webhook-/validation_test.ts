@@ -90,3 +90,31 @@ Deno.test("rejects missing, malformed, unsafe and out-of-range provider timestam
     assert(parseProviderTimestamp(value) === null, `invalid timestamp accepted: ${String(value)}`);
   }
 });
+
+Deno.test("verifies Meta HMAC-SHA256 signatures for the exact raw body", async () => {
+  const raw = '{"entry":[{"id":"waba"}]}';
+  const secret = "test-app-secret";
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(raw));
+  const signature = "sha256=" + [...new Uint8Array(mac)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  const { isValidMetaSignature } = await import("./validation.ts");
+  assert(await isValidMetaSignature(raw, signature, secret), "valid signature rejected");
+  assert(!await isValidMetaSignature(raw + " ", signature, secret), "signature accepted for changed body");
+  assert(!await isValidMetaSignature(raw, signature, "wrong-secret"), "signature accepted for wrong secret");
+});
+
+Deno.test("rejects malformed Meta signature headers", async () => {
+  const { isValidMetaSignature } = await import("./validation.ts");
+  for (const header of ["", "sha256=", "sha1=" + "a".repeat(40), "sha256=" + "A".repeat(64), "sha256=" + "g".repeat(64), "sha256=" + "a".repeat(63)]) {
+    assert(!await isValidMetaSignature("body", header, "secret"), `malformed signature accepted: ${header}`);
+  }
+  assert(!await isValidMetaSignature("body", "sha256=" + "a".repeat(64), ""), "empty secret accepted");
+});

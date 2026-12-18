@@ -226,7 +226,7 @@ returns table (
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'Service role required';
@@ -296,7 +296,7 @@ begin
      and pcm.provider = 'whatsapp_cloud'
      and pcm.connection_status = 'connected';
 end;
-$;
+$$;
 
 revoke all on function public.convora_claim_whatsapp_jobs(integer) from public, anon, authenticated;
 grant execute on function public.convora_claim_whatsapp_jobs(integer) to service_role;
@@ -313,7 +313,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare
   v_updated integer;
 begin
@@ -342,7 +342,7 @@ begin
   get diagnostics v_updated = row_count;
   return v_updated = 1;
 end;
-$;
+$$;
 
 revoke all on function public.convora_finish_whatsapp_job(uuid,uuid,text,text,text,text) from public, anon, authenticated;
 grant execute on function public.convora_finish_whatsapp_job(uuid,uuid,text,text,text,text) to service_role;

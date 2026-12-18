@@ -661,7 +661,7 @@ async function convoraCreateWorkspace(){
       const conversationIds=cv.data.map(x=>x.id);
       let latestMessages=new Map();
       if(conversationIds.length){
-        const {data:msgRows,error:msgError}=await c.from('messages').select('conversation_id,body,created_at,direction').in('conversation_id',conversationIds).order('created_at',{ascending:false}).limit(1000);
+        const {data:msgRows,error:msgError}=await c.from('messages').select('conversation_id,body,created_at,direction').eq('workspace_id',wid).in('conversation_id',conversationIds).order('created_at',{ascending:false}).limit(1000);
         if(msgError)throw msgError;
         for(const m of msgRows||[])if(!latestMessages.has(m.conversation_id))latestMessages.set(m.conversation_id,m);
       }

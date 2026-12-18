@@ -6,6 +6,7 @@ on:
       - ultimate-build
     paths:
       - "supabase/functions/convora-whatsapp--webhook-/**"
+      - "supabase/functions/convora-whatsapp-outbound-worker/**"
       - ".github/workflows/webhook-tests.yml"
   pull_request:
     branches:
@@ -33,3 +34,6 @@ jobs:
 
       - name: Run webhook validation tests
         run: deno test --no-check supabase/functions/convora-whatsapp--webhook-/validation_test.ts
+
+      - name: Run outbound worker validation tests
+        run: deno test --no-check supabase/functions/convora-whatsapp-outbound-worker/validation_test.ts

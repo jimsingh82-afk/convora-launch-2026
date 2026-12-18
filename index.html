@@ -235,9 +235,19 @@ button,.nav,.field{touch-action:manipulation}input,select,textarea{font-size:16p
 </section>
 
 <section class="page" id="analytics">
- <div class="welcome"><div><div class="eyebrow">MEASUREMENT</div><h1>Analytics</h1><div class="muted">A sample reporting view ready for live provider metrics.</div></div><button class="btn" onclick="toast('Report export will be available with live analytics.')">↓ Export report</button></div>
- <div class="cards"><div class="card metric"><div class="metric-top">Sent <span class="metric-icon">➤</span></div><div class="metric-value">24,680</div><div class="metric-foot">Sample data</div></div><div class="card metric"><div class="metric-top">Delivered <span class="metric-icon">✓</span></div><div class="metric-value">23,910</div><div class="metric-foot">96.9% sample rate</div></div><div class="card metric"><div class="metric-top">Read <span class="metric-icon">◉</span></div><div class="metric-value">16,350</div><div class="metric-foot">68.4% sample rate</div></div><div class="card metric"><div class="metric-top">Replies <span class="metric-icon">↩</span></div><div class="metric-value">4,220</div><div class="metric-foot">Sample data</div></div></div>
- <div class="settings-note">These figures are illustrative sample metrics, not real WhatsApp delivery results. Live analytics require provider webhooks and a secure backend.</div>
+ <div class="welcome"><div><div class="eyebrow">MEASUREMENT</div><h1>Analytics</h1><div class="muted">Workspace activity and verified WhatsApp delivery reporting.</div></div><button class="btn" onclick="toast('Export becomes available when verified delivery events are stored.')">↓ Export report</button></div>
+ <div class="cards">
+  <div class="card metric"><div class="metric-top">Contacts</div><div class="metric-value" id="analyticsContacts">0</div><div class="metric-foot">Current workspace records</div></div>
+  <div class="card metric"><div class="metric-top">Campaigns</div><div class="metric-value" id="analyticsCampaigns">0</div><div class="metric-foot">Saved workspace records</div></div>
+  <div class="card metric"><div class="metric-top">Conversations</div><div class="metric-value" id="analyticsConversations">0</div><div class="metric-foot">WhatsApp inbox records loaded</div></div>
+  <div class="card metric"><div class="metric-top">Delivery results</div><div class="metric-value" style="font-size:20px">Unavailable</div><div class="metric-foot">Waiting for verified webhook events</div></div>
+ </div>
+ <div class="settings-note">Only workspace record counts are shown. Sent, delivered, read, reply and engagement rates remain unavailable until verified WhatsApp message events are stored and reconciled. No sample performance figures are displayed.</div>
+ <div class="panel"><div class="panel-head"><div><h3>Reporting readiness</h3><div class="panel-sub">What CONVORA can currently verify</div></div></div>
+  <div class="activity"><div class="activity-icon">✓</div><div><strong>Workspace contacts and campaigns</strong><small>Counts reflect records loaded for this workspace.</small></div></div>
+  <div class="activity"><div class="activity-icon">✓</div><div><strong>Inbox conversations</strong><small>Counts reflect conversations currently loaded in Team Inbox.</small></div></div>
+  <div class="activity"><div class="activity-icon">…</div><div><strong>WhatsApp delivery analytics</strong><small>Not yet available: verified delivery events and reporting aggregation are required.</small></div></div>
+ </div>
 </section>
 
 <section class="page" id="settings">
@@ -316,7 +326,7 @@ function toast(msg){let t=$('toast');t.textContent=msg;t.style.display='block';c
 function toggleMenu(){$('sidebar').classList.toggle('open')}
 function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===page));$('crumb').textContent=page.charAt(0).toUpperCase()+page.slice(1);$('sidebar').classList.remove('open');if(page==='contacts')renderContacts();if(page==='campaigns')renderCampaigns();if(page==='templates')renderTemplates();if(page==='automation')renderAutomations();if(page==='subscriptions')renderSubscription();if(page==='admin')renderAdmin();if(page==='chatbot')loadBotConfig();if(page==='inbox')renderInbox();if(page==='ads')renderAdDrafts();if(page==='settings')loadSettingsExtras()}
 document.querySelectorAll('.nav').forEach(n=>n.addEventListener('click',()=>go(n.dataset.page)));
-renderOverview();
+renderOverview();renderAnalytics();
 function renderContacts(){let q=($('contactSearch')?.value||'').toLowerCase();$('contactRows').innerHTML=contacts.filter(c=>(c.name+c.phone+c.segment).toLowerCase().includes(q)).map((c,i)=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.phone)}</td><td>${esc(c.segment)}</td><td><span class="pill ${c.consent==='Opted in'?'green':'gray'}">${esc(c.consent)}</span></td><td>${c.consent==='Opted in'?`<button class="btn small" onclick="markContactOptedOut(${i})">Mark opted out</button> `:''}<button class="btn small" onclick="removeContact(${i})">Remove</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No contacts found.</td></tr>';$('mContacts').textContent=contacts.length.toLocaleString()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function addContact(){let name=prompt('Contact name:');if(!name)return;let phone=prompt('Phone number with country code:');if(!phone)return;let consent=confirm('Has this person explicitly opted in to receive WhatsApp messages?');if(!consent){toast('Contact not added: opt-in is required.');return}contacts.push({name,phone,segment:'New customers',consent:'Opted in'});write('contacts',contacts);renderContacts();toast('Contact added.')}
@@ -357,6 +367,13 @@ function closeCampaign(){$('campaignEditor').style.display='none';$('campaignFor
 function saveCampaign(e){e.preventDefault();campaigns.unshift({name:$('campName').value,audience:$('campAudience').value,message:$('campMessage').value,status:'Draft'});write('campaigns',campaigns);renderCampaigns();closeCampaign();toast('Campaign saved as draft. No messages were sent.')}
 function renderCampaigns(){let q=($('campaignSearch')?.value||'').toLowerCase();$('campaignRows').innerHTML=campaigns.filter(c=>(c.name+c.audience).toLowerCase().includes(q)).map((c,i)=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.audience)}</td><td>${esc(c.message.slice(0,48))}${c.message.length>48?'…':''}</td><td><span class="pill">${esc(c.status)}</span></td><td><button class="btn small" onclick="previewCampaign(${i})">Preview</button> <button class="btn small" onclick="deleteCampaign(${i})">Delete</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No campaigns yet. Create your first draft.</td></tr>';$('mCampaigns').textContent=campaigns.length.toLocaleString()}
 function previewCampaign(i){alert('Campaign: '+campaigns[i].name+'\\nAudience: '+campaigns[i].audience+'\\n\\n'+campaigns[i].message+'\\n\\nStatus: '+campaigns[i].status+'\\n\\nPreview only — no message sent.')}
+function renderAnalytics(){
+ const set=(id,value)=>{const node=$(id);if(node)node.textContent=Number(value||0).toLocaleString();};
+ set('analyticsContacts',contacts.length);
+ set('analyticsCampaigns',campaigns.length);
+ set('analyticsConversations',Array.isArray(inboxRecords)?inboxRecords.length:0);
+}
+
 function renderOverview(){
  const contactMetric=$('mContacts'),campaignMetric=$('mCampaigns');
  if(contactMetric)contactMetric.textContent=contacts.length.toLocaleString();
@@ -626,6 +643,7 @@ async function convoraCreateWorkspace(){
     botConfig={name:'CONVORA Assistant',language:'Auto-detect',knowledge:'',instructions:'',handoff:true};
     if(typeof renderContacts==='function')renderContacts();
     if(typeof renderCampaigns==='function')renderCampaigns();
+    if(typeof renderAnalytics==='function')renderAnalytics();
     if(typeof loadBotConfig==='function')loadBotConfig();
   }
   async function loadRemote(){
@@ -668,6 +686,7 @@ async function convoraCreateWorkspace(){
       if(typeof renderContacts==='function')renderContacts();
       if(typeof renderCampaigns==='function')renderCampaigns();
       if(typeof renderOverview==='function')renderOverview();
+      if(typeof renderAnalytics==='function')renderAnalytics();
       if(typeof loadBotConfig==='function')loadBotConfig();
       if(typeof renderInbox==='function')renderInbox();
       const inboxBadge=$c('inboxModeBadge'),inboxDesc=$c('inboxDescription'),inboxNote=$c('inboxStorageNote');

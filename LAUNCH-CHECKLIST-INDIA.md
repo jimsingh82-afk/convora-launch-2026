@@ -36,7 +36,7 @@
 
 ## WhatsApp and AI
 - [ ] Complete Meta business/app setup and WhatsApp Cloud API onboarding.
-- [ ] Reconcile the GitHub webhook folder name with the existing deployed Supabase function name before deploying; do not create a second endpoint accidentally.
+- [ ] Confirm `supabase/functions/convora-whatsapp--webhook-/` targets the existing deployed function `convora-whatsapp--webhook-`; deploy only after reviewed migrations, secrets and staging tests.
 - [ ] Configure the WhatsApp phone-number ID to exactly one connected workspace in `provider_connection_metadata`.
 - [ ] Deploy the verified webhook and message-processing functions only after staging tests.
 - [ ] Send a real inbound STOP test from an opted-in test contact and verify cloud opt-out, event status and logs.

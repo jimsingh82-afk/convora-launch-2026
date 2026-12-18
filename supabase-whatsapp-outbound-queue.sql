@@ -405,14 +405,37 @@ begin
     raise exception 'Service role required';
   end if;
 
-  update public.whatsapp_outbound_jobs
+  -- Recheck consent and template approval at the durable pre-submission boundary.
+  -- A job claimed before an opt-out must not proceed to the provider afterward.
+  update public.whatsapp_outbound_jobs j
      set status = 'submitting',
          lease_until = now() + interval '5 minutes',
          updated_at = now()
-   where id = p_job_id
-     and status = 'processing'
-     and claim_token = p_claim_token
-     and lease_until > now();
+   where j.id = p_job_id
+     and j.status = 'processing'
+     and j.claim_token = p_claim_token
+     and j.lease_until > now()
+     and exists (
+       select 1 from public.contacts c
+        where c.id = j.contact_id
+          and c.workspace_id = j.workspace_id
+          and c.whatsapp_opt_in is true
+          and c.opted_in_at is not null
+          and c.opted_out_at is null
+     )
+     and exists (
+       select 1 from public.whatsapp_message_templates t
+        where t.id = j.template_id
+          and t.workspace_id = j.workspace_id
+          and t.approval_status = 'approved'
+     )
+     and exists (
+       select 1 from public.provider_connection_metadata pcm
+        where pcm.workspace_id = j.workspace_id
+          and pcm.provider = 'whatsapp_cloud'
+          and pcm.connection_status = 'connected'
+          and nullif(pcm.external_phone_number_id, '') is not null
+     );
 
   get diagnostics v_updated = row_count;
   return v_updated = 1;

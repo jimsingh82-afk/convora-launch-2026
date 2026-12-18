@@ -297,10 +297,11 @@ function toast(msg){let t=$('toast');t.textContent=msg;t.style.display='block';c
 function toggleMenu(){$('sidebar').classList.toggle('open')}
 function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===page));$('crumb').textContent=page.charAt(0).toUpperCase()+page.slice(1);$('sidebar').classList.remove('open');if(page==='contacts')renderContacts();if(page==='campaigns')renderCampaigns();if(page==='templates')renderTemplates();if(page==='subscriptions')renderSubscription();if(page==='admin')renderAdmin();if(page==='chatbot')loadBotConfig();if(page==='inbox')renderInbox();if(page==='ads')renderAdDrafts();if(page==='settings')loadSettingsExtras()}
 document.querySelectorAll('.nav').forEach(n=>n.addEventListener('click',()=>go(n.dataset.page)));
-function renderContacts(){let q=($('contactSearch')?.value||'').toLowerCase();$('contactRows').innerHTML=contacts.filter(c=>(c.name+c.phone+c.segment).toLowerCase().includes(q)).map((c,i)=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.phone)}</td><td>${esc(c.segment)}</td><td><span class="pill green">${esc(c.consent)}</span></td><td><button class="btn small" onclick="removeContact(${i})">Remove</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No contacts found.</td></tr>';$('mContacts').textContent=contacts.length.toLocaleString()}
+function renderContacts(){let q=($('contactSearch')?.value||'').toLowerCase();$('contactRows').innerHTML=contacts.filter(c=>(c.name+c.phone+c.segment).toLowerCase().includes(q)).map((c,i)=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.phone)}</td><td>${esc(c.segment)}</td><td><span class="pill ${c.consent==='Opted in'?'green':'gray'}">${esc(c.consent)}</span></td><td>${c.consent==='Opted in'?`<button class="btn small" onclick="markContactOptedOut(${i})">Mark opted out</button> `:''}<button class="btn small" onclick="removeContact(${i})">Remove</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No contacts found.</td></tr>';$('mContacts').textContent=contacts.length.toLocaleString()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function addContact(){let name=prompt('Contact name:');if(!name)return;let phone=prompt('Phone number with country code:');if(!phone)return;let consent=confirm('Has this person explicitly opted in to receive WhatsApp messages?');if(!consent){toast('Contact not added: opt-in is required.');return}contacts.push({name,phone,segment:'New customers',consent:'Opted in'});write('contacts',contacts);renderContacts();toast('Contact added.')}
 function removeContact(i){if(confirm('Remove this contact?')){contacts.splice(i,1);write('contacts',contacts);renderContacts()}}
+function markContactOptedOut(i){const item=contacts[i];if(!item||item.consent!=='Opted in')return;if(!confirm('Mark this contact as opted out? They will be excluded from opted-in audience estimates.'))return;item.consent='Opted out';write('contacts',contacts);renderContacts();toast('Contact marked opted out.');}
 function normalizeConvoraPhone(value){const phone=String(value??'').trim().replace(/[\s().-]/g,'');return /^\+[1-9]\d{7,14}$/.test(phone)?phone:null;}\nfunction parseConvoraCSV(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++}else quoted=!quoted;}else if(ch===','&&!quoted){row.push(cell.trim());cell='';}else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell.trim());if(row.some(v=>v!==''))rows.push(row);row=[];cell='';}else cell+=ch;}row.push(cell.trim());if(row.some(v=>v!==''))rows.push(row);return rows;}\nfunction importCSV(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let rows=parseConvoraCSV(String(r.result||''));let added=0;rows.slice(1).forEach(a=>{if(a[0]&&a[1]&&/^(opt.?in|yes|true)$/i.test(a[2]||'')){contacts.push({name:a[0],phone:a[1],segment:a[3]||'New customers',consent:'Opted in'});added++}});write('contacts',contacts);renderContacts();toast(added+' opted-in contacts imported.');e.target.value=''};r.readAsText(f)}
 function openCampaign(){$('campaignEditor').style.display='block';updateCampaignAudiencePreview();$('campaignEditor').scrollIntoView({behavior:'smooth'})}\nfunction updateCampaignAudiencePreview(){const selected=$('campAudience')?.value||'All opted-in contacts';const eligible=contacts.filter(c=>c.consent==='Opted in'&&(selected==='All opted-in contacts'||c.segment===selected));const node=$('campaignAudiencePreview');if(node)node.textContent=eligible.length+' currently opted-in contact(s) match this segment. This is an estimate; the saved draft does not lock recipients or send messages.';}
 function closeCampaign(){$('campaignEditor').style.display='none';$('campaignForm').reset()}
@@ -600,6 +601,18 @@ async function convoraCreateWorkspace(){
         await loadRemote();dbToast('Contact saved to your Supabase workspace.');
       }else{contacts.push({name,phone,segment,consent:'Opted in'});write('contacts',contacts);renderContacts();dbToast('Saved locally. Configure Supabase to sync across devices.');}
     }catch(e){dbToast(e.message||'Could not save contact.');}
+  };
+  window.markContactOptedOut=async function(i){
+    const item=contacts[i];if(!item||item.consent!=='Opted in')return;
+    if(!confirm('Mark this contact as opted out? They will be excluded from opted-in audience estimates.'))return;
+    try{
+      if(dbClient()){
+        if(!item.id)throw new Error('This contact is not confirmed in the cloud workspace, so its consent cannot be updated here.');
+        const {c}=await requireCloud();
+        const {error}=await c.from('contacts').update({whatsapp_opt_in:false}).eq('id',item.id);
+        if(error)throw error;await loadRemote();dbToast('Contact marked opted out in Supabase.');
+      }else{item.consent='Opted out';write('contacts',contacts);renderContacts();dbToast('Contact marked opted out locally.');}
+    }catch(e){dbToast(e.message||'Could not update contact consent.');}
   };
   window.removeContact=async function(i){
     if(!confirm('Remove this contact?'))return;

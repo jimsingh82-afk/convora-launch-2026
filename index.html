@@ -623,7 +623,7 @@ async function convoraCreateWorkspace(){
     const item={name:$c('campName').value.trim(),audience:$c('campAudience').value,message:$c('campMessage').value,status:'draft'};
     if(!item.name||!item.message){dbToast('Enter a campaign name and message.');return;}
     try{
-      if(remoteReady){
+      if(dbClient()){
         const {c,wid}=await requireCloud();
         const {data:{session}}=await c.auth.getSession();
         const {error}=await c.from('campaigns').insert({workspace_id:wid,name:item.name,audience_filter:{label:item.audience},message_body:item.message,status:'draft',created_by:session.user.id});
@@ -636,14 +636,14 @@ async function convoraCreateWorkspace(){
     if(!confirm('Delete this campaign draft?'))return;
     try{
       const item=campaigns[i];
-      if(remoteReady&&item?.id){const {c}=await requireCloud();const {error}=await c.from('campaigns').delete().eq('id',item.id);if(error)throw error;await loadRemote();}
+      if(dbClient()){if(!item?.id)throw new Error('This campaign is not confirmed in the cloud workspace, so it cannot be deleted here.');const {c}=await requireCloud();const {error}=await c.from('campaigns').delete().eq('id',item.id);if(error)throw error;await loadRemote();}
       else{campaigns.splice(i,1);write('campaigns',campaigns);renderCampaigns();}
     }catch(e){dbToast(e.message||'Could not delete campaign.');}
   };
   window.saveBotConfig=async function(){
     botConfig={name:$c('botName').value.trim()||'CONVORA Assistant',language:$c('botLanguage').value,knowledge:$c('botKnowledge').value,instructions:$c('botInstructions').value,handoff:$c('botHandoff').checked};
     try{
-      if(remoteReady){
+      if(dbClient()){
         const {c,wid}=await requireCloud();
         const {error}=await c.from('chatbot_settings').upsert({workspace_id:wid,assistant_name:botConfig.name,language:botConfig.language,knowledge_text:botConfig.knowledge,instructions:botConfig.instructions,human_handoff:botConfig.handoff,enabled:false},{onConflict:'workspace_id'});
         if(error)throw error;dbToast('Chatbot configuration saved to Supabase. AI replies remain disabled until a server-side AI provider is configured.');

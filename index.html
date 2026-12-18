@@ -664,4 +664,27 @@ async function installConvoraApp(){
 }
 if('serviceWorker' in navigator && location.protocol!=='file:') addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.warn));
 </script>
+<script>
+/* Keep workspace state in sync when Supabase auth changes in another tab or session. */
+(function(){
+  function bindConvoraAuthEvents(){
+    if(typeof initConvoraSupabase!=='function')return;
+    const client=initConvoraSupabase();
+    if(!client||window.__convoraAuthClient===client)return;
+    window.__convoraAuthClient=client;
+    client.auth.onAuthStateChange((event,session)=>{
+      const state=document.getElementById('authState');
+      if(state)state.textContent=session?'Signed in':'Not signed in';
+      if(event==='INITIAL_SESSION'||event==='SIGNED_IN'||event==='SIGNED_OUT'||event==='TOKEN_REFRESHED'||event==='USER_UPDATED'){
+        window.setTimeout(()=>{
+          if(typeof refreshConvoraAuth==='function')refreshConvoraAuth();
+          if(typeof window.convoraLoadCloudData==='function')window.convoraLoadCloudData();
+        },0);
+      }
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindConvoraAuthEvents,{once:true});
+  else bindConvoraAuthEvents();
+})();
+</script>
 </body></html>

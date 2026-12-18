@@ -27,6 +27,11 @@ with check (
   and user_id <> (select w.owner_id from public.workspaces w where w.id = workspace_id)
 );
 
+-- A WhatsApp phone-number ID must resolve to at most one workspace.
+create unique index if not exists provider_whatsapp_phone_number_uidx
+on public.provider_connection_metadata(external_phone_number_id)
+where provider = 'whatsapp_cloud' and external_phone_number_id is not null;
+
 -- Workspace ownership is not transferable through ordinary client updates.
 create or replace function public.prevent_workspace_owner_change()
 returns trigger

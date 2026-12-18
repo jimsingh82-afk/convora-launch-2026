@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
   let payload: unknown;
   try { payload = JSON.parse(raw); } catch { return reply("Invalid JSON", 400); }
   const client = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { error } = await client.from("provider_webhook_events").insert({ provider: "whatsapp_cloud", payload, processing_status: "received" });
+  const eventKey = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)));\n  const { error } = await client.from("provider_webhook_events").upsert({ provider: "whatsapp_cloud", event_key: eventKey, payload, processing_status: "received" }, { onConflict: "provider,event_key", ignoreDuplicates: true });
   if (error) {
     console.error("Webhook event persistence failed", error.message);
     return reply("Could not persist webhook event", 500);

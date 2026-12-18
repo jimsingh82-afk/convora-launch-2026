@@ -64,3 +64,25 @@ export function parseProviderTimestamp(value: unknown): string | null {
   const date = new Date(seconds * 1000);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
+
+/** Verify Meta's HMAC-SHA256 signature against the exact raw request body. */
+export async function isValidMetaSignature(raw: string, header: string, secret: string): Promise<boolean> {
+  if (!secret || !/^sha256=[0-9a-f]{64}$/.test(header)) return false;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(raw));
+  const expected = "sha256=" + [...new Uint8Array(mac)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  if (expected.length !== header.length) return false;
+  let difference = 0;
+  for (let index = 0; index < expected.length; index++) {
+    difference |= expected.charCodeAt(index) ^ header.charCodeAt(index);
+  }
+  return difference === 0;
+}

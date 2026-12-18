@@ -361,11 +361,11 @@ function normalizeConvoraPhone(value){const phone=String(value??'').trim().repla
  reader.onerror=()=>{toast('Could not read this CSV file.');e.target.value='';};
  reader.readAsText(file);
 }
-function openCampaign(){$('campaignEditor').style.display='block';updateCampaignAudiencePreview();$('campaignEditor').scrollIntoView({behavior:'smooth'})}\nfunction updateCampaignAudiencePreview(){const selected=$('campAudience')?.value||'All opted-in contacts';const eligible=contacts.filter(c=>c.consent==='Opted in'&&(selected==='All opted-in contacts'||c.segment===selected));const node=$('campaignAudiencePreview');if(node)node.textContent=eligible.length+' currently opted-in contact(s) match this segment. This is an estimate; the saved draft does not lock recipients or send messages.';}
+function openCampaign(){$('campaignEditor').style.display='block';updateCampaignAudiencePreview();$('campaignEditor').scrollIntoView({behavior:'smooth'})}\nfunction campaignEligibleCount(audience){const selected=String(audience||'All opted-in contacts');return contacts.filter(contact=>contact.consent==='Opted in'&&(selected==='All opted-in contacts'||contact.segment===selected)).length;}\nfunction updateCampaignAudiencePreview(){const selected=$('campAudience')?.value||'All opted-in contacts';const eligible=campaignEligibleCount(selected);const node=$('campaignAudiencePreview');if(node)node.textContent=eligible+' currently opted-in contact(s) match this segment. The count updates when consent changes; drafts do not lock recipients or send messages.';}
 function closeCampaign(){$('campaignEditor').style.display='none';$('campaignForm').reset()}
 function saveCampaign(e){e.preventDefault();campaigns.unshift({name:$('campName').value,audience:$('campAudience').value,message:$('campMessage').value,status:'Draft'});write('campaigns',campaigns);renderCampaigns();closeCampaign();toast('Campaign saved as draft. No messages were sent.')}
 function renderCampaigns(){let q=($('campaignSearch')?.value||'').toLowerCase();$('campaignRows').innerHTML=campaigns.map((c,i)=>({c,i})).filter(({c})=>(c.name+c.audience).toLowerCase().includes(q)).map(({c,i})=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.audience)}</td><td>${esc(c.message.slice(0,48))}${c.message.length>48?'…':''}</td><td><span class="pill">${esc(c.status)}</span></td><td><button class="btn small" onclick="previewCampaign(${i})">Preview</button> <button class="btn small" onclick="deleteCampaign(${i})">Delete</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No campaigns yet. Create your first draft.</td></tr>';$('mCampaigns').textContent=campaigns.length.toLocaleString()}
-function previewCampaign(i){alert('Campaign: '+campaigns[i].name+'\\nAudience: '+campaigns[i].audience+'\\n\\n'+campaigns[i].message+'\\n\\nStatus: '+campaigns[i].status+'\\n\\nPreview only — no message sent.')}
+function previewCampaign(i){const campaign=campaigns[i];if(!campaign)return;const count=campaignEligibleCount(campaign.audience);alert('Campaign: '+campaign.name+'\\nAudience: '+campaign.audience+'\\nCurrently opted-in matches: '+count+'\\n\\n'+campaign.message+'\\n\\nStatus: '+campaign.status+'\\n\\nRecipient count is recalculated from current consent. Preview only — no message sent.');}
 function renderAnalytics(){
  const set=(id,value)=>{const node=$(id);if(node)node.textContent=Number(value||0).toLocaleString();};
  set('analyticsContacts',contacts.length);
@@ -733,8 +733,8 @@ async function convoraCreateWorkspace(){
         if(!item.id)throw new Error('This contact is not confirmed in the cloud workspace, so its consent cannot be updated here.');
         const {c,wid}=await requireCloud();
         const {error}=await c.from('contacts').update({whatsapp_opt_in:false,opted_out_at:new Date().toISOString()}).eq('id',item.id).eq('workspace_id',wid);
-        if(error)throw error;await loadRemote();dbToast('Contact marked opted out in Supabase.');
-      }else{item.consent='Opted out';write('contacts',contacts);renderContacts();dbToast('Contact marked opted out locally.');}
+        if(error)throw error;await loadRemote();updateCampaignAudiencePreview();dbToast('Contact marked opted out in Supabase. Campaign audience estimates now use the updated consent.');
+      }else{item.consent='Opted out';write('contacts',contacts);renderContacts();updateCampaignAudiencePreview();dbToast('Contact marked opted out locally. Campaign audience estimates now use the updated consent.');}
     }catch(e){dbToast(e.message||'Could not update contact consent.');}
   };
   window.removeContact=async function(i){

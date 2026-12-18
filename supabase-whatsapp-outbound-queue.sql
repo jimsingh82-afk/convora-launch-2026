@@ -69,6 +69,7 @@ create table if not exists public.whatsapp_outbound_jobs (
   claim_token uuid,
   lease_until timestamptz,
   last_attempt_at timestamptz,
+  next_attempt_at timestamptz not null default now(),
   last_error_code text,
   last_error_message text,
   created_by uuid references auth.users(id) on delete set null,
@@ -87,6 +88,9 @@ create index if not exists whatsapp_outbound_jobs_queue_idx
   where status in ('queued','failed');
 create index if not exists whatsapp_outbound_jobs_contact_idx
   on public.whatsapp_outbound_jobs(workspace_id, contact_id, created_at desc);
+create index if not exists whatsapp_outbound_jobs_retry_idx
+  on public.whatsapp_outbound_jobs(next_attempt_at, created_at)
+  where status = 'failed';
 
 drop trigger if exists whatsapp_message_templates_touch_updated_at on public.whatsapp_message_templates;
 create trigger whatsapp_message_templates_touch_updated_at
@@ -293,7 +297,8 @@ begin
        and nullif(pcm.external_phone_number_id, '') is not null
      where j.attempt_count < 5
        and (
-         j.status in ('queued','failed')
+         j.status = 'queued'
+          or (j.status = 'failed' and j.next_attempt_at <= now())
          or (j.status = 'processing' and j.lease_until < now())
        )
        and c.whatsapp_opt_in is true
@@ -314,7 +319,8 @@ begin
           where first_job.workspace_id = j.workspace_id
             and first_job.attempt_count < 5
             and (
-              first_job.status in ('queued','failed')
+              first_job.status = 'queued'
+               or (first_job.status = 'failed' and first_job.next_attempt_at <= now())
               or (first_job.status = 'processing' and first_job.lease_until < now())
             )
             and first_contact.whatsapp_opt_in is true
@@ -476,6 +482,11 @@ begin
          provider_message_id = case when p_provider_message_id is not null then p_provider_message_id else provider_message_id end,
          last_error_code = case when p_status in ('failed','needs_reconciliation','cancelled') then left(p_error_code, 80) else null end,
          last_error_message = case when p_status in ('failed','needs_reconciliation','cancelled') then left(p_error_message, 500) else null end,
+         next_attempt_at = case
+           when p_status = 'failed' then now() +
+             (least(3600, 30 * power(2, least(attempt_count - 1, 7)))::text || ' seconds')::interval
+           else next_attempt_at
+         end,
          claim_token = null,
          lease_until = null,
          updated_at = now()

@@ -631,7 +631,7 @@ async function convoraCreateWorkspace(){
         if(dbClient()){
           const {c,wid}=await requireCloud();
           const payload=rows.map(x=>({workspace_id:wid,name:x.name,phone_e164:x.phone.replace(/[\\s()-]/g,''),segment:x.segment,whatsapp_opt_in:true,opt_in_source:'csv_import',opted_in_at:new Date().toISOString()}));
-          if(payload.length){const {error}=await c.from('contacts').upsert(payload,{onConflict:'workspace_id,phone_e164'});if(error)throw error;}
+          if(payload.length){const {error}=await c.from('contacts').upsert(payload,{onConflict:'workspace_id,phone_e164',ignoreDuplicates:true});if(error)throw error;}
           await loadRemote();dbToast(rows.length+' opted-in contacts synced to Supabase.'+(invalidPhones?' '+invalidPhones+' rows skipped because phone numbers were invalid.':''));
         }else{contacts.push(...rows);write('contacts',contacts);renderContacts();dbToast(rows.length+' opted-in contacts imported locally.'+(invalidPhones?' '+invalidPhones+' rows skipped because phone numbers were invalid.':''));}
       }catch(err){dbToast(err.message||'CSV import failed.');}

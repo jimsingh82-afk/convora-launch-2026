@@ -117,13 +117,25 @@ button,.nav,.field{touch-action:manipulation}input,select,textarea{font-size:16p
 </section>
 
 <section class="page" id="automation">
- <div class="welcome"><div><div class="eyebrow">CUSTOMER JOURNEYS</div><h1>Automations</h1><div class="muted">Plan consistent, permission-based customer experiences.</div></div></div>
- <div class="settings-note">Automation execution is not connected in this starter project. Configure and test workflows with your approved WhatsApp provider before enabling live messages.</div>
- <div class="template-grid">
-  <div class="template"><div class="eyebrow">WORKFLOW 01</div><h4>Welcome new customers</h4><p>Trigger: a new opted-in contact is added. Send an approved welcome template.</p><span class="pill gray">Not connected</span></div>
-  <div class="template"><div class="eyebrow">WORKFLOW 02</div><h4>Order update</h4><p>Trigger: order status changes. Notify customers using approved utility templates.</p><span class="pill gray">Not connected</span></div>
-  <div class="template"><div class="eyebrow">WORKFLOW 03</div><h4>Support follow-up</h4><p>Trigger: support case resolved. Ask for feedback within policy limits.</p><span class="pill gray">Not connected</span></div>
+ <div class="welcome"><div><div class="eyebrow">CUSTOMER JOURNEYS</div><h1>Automations</h1><div class="muted">Design reusable customer workflows and review them before provider activation.</div></div><button class="btn gold" onclick="showAutomationForm()">＋ New workflow</button></div>
+ <div class="settings-note">Workflow builder is available in draft mode. Nothing runs automatically or sends messages from this screen. Live execution requires your separately configured WhatsApp provider and a verified server-side automation worker.</div>
+ <div class="cards" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div class="card metric"><div class="metric-top">Total workflows</div><div class="metric-value" id="automationTotal">0</div><div class="metric-foot">Saved in this browser</div></div>
+  <div class="card metric"><div class="metric-top">Draft workflows</div><div class="metric-value" id="automationDrafts">0</div><div class="metric-foot">Not executing</div></div>
+  <div class="card metric"><div class="metric-top">Live workflows</div><div class="metric-value">0</div><div class="metric-foot">Provider activation required</div></div>
  </div>
+ <div class="panel" id="automationForm" style="display:none">
+  <div class="panel-head"><div><h3 id="automationFormTitle">Create workflow</h3><div class="panel-sub">Define a trigger and the next step. Save as a draft for review.</div></div><button class="btn small" type="button" onclick="hideAutomationForm()">✕</button></div>
+  <form onsubmit="saveAutomation(event)"><div class="form-grid">
+   <div class="form-row"><label for="automationName">Workflow name</label><input class="field" id="automationName" maxlength="80" required placeholder="e.g. Welcome new opted-in customers"></div>
+   <div class="form-row"><label for="automationTrigger">When should it start?</label><select class="field" id="automationTrigger"><option value="contact_opt_in">Contact gives WhatsApp opt-in</option><option value="tag_added">Contact segment/tag is added</option><option value="order_updated">Order status is updated</option><option value="conversation_resolved">Conversation is resolved</option><option value="manual">Manually triggered by a team member</option></select></div>
+   <div class="form-row"><label for="automationAction">What should happen?</label><select class="field" id="automationAction"><option value="send_template">Prepare an approved message template</option><option value="assign_team">Assign conversation to a team member</option><option value="create_task">Create a team follow-up task</option><option value="notify_owner">Notify workspace owner</option></select></div>
+   <div class="form-row"><label for="automationTemplate">Message template (if applicable)</label><select class="field" id="automationTemplate"><option value="">Select a saved template</option></select></div>
+   <div class="form-row full"><label for="automationNotes">Notes / conditions</label><textarea class="field" id="automationNotes" rows="3" maxlength="1000" placeholder="Describe audience, delay, conditions, or handoff rules."></textarea></div>
+   <div class="form-row full" style="display:flex;flex-direction:row;gap:8px"><button class="btn gold" type="submit">Save workflow draft</button><button class="btn" type="button" onclick="hideAutomationForm()">Cancel</button></div>
+  </div></form>
+ </div>
+ <div class="panel"><div class="panel-head"><div><h3>Your workflows</h3><div class="panel-sub">Drafts can be edited or removed. Live execution is intentionally unavailable here.</div></div></div><div class="table-wrap"><table><thead><tr><th>Workflow</th><th>Trigger</th><th>Action</th><th>Template</th><th>Status</th><th>Actions</th></tr></thead><tbody id="automationRows"></tbody></table></div></div>
 </section>
 
 
@@ -305,7 +317,7 @@ let templates=read('templates',[
 ]);
 function toast(msg){let t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(window._toast);window._toast=setTimeout(()=>t.style.display='none',2600)}
 function toggleMenu(){$('sidebar').classList.toggle('open')}
-function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===page));$('crumb').textContent=page.charAt(0).toUpperCase()+page.slice(1);$('sidebar').classList.remove('open');if(page==='contacts')renderContacts();if(page==='campaigns')renderCampaigns();if(page==='templates')renderTemplates();if(page==='subscriptions')renderSubscription();if(page==='admin')renderAdmin();if(page==='chatbot')loadBotConfig();if(page==='inbox')renderInbox();if(page==='ads')renderAdDrafts();if(page==='settings')loadSettingsExtras()}
+function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===page));$('crumb').textContent=page.charAt(0).toUpperCase()+page.slice(1);$('sidebar').classList.remove('open');if(page==='contacts')renderContacts();if(page==='campaigns')renderCampaigns();if(page==='templates')renderTemplates();if(page==='automation')renderAutomations();if(page==='subscriptions')renderSubscription();if(page==='admin')renderAdmin();if(page==='chatbot')loadBotConfig();if(page==='inbox')renderInbox();if(page==='ads')renderAdDrafts();if(page==='settings')loadSettingsExtras()}
 document.querySelectorAll('.nav').forEach(n=>n.addEventListener('click',()=>go(n.dataset.page)));
 function renderContacts(){let q=($('contactSearch')?.value||'').toLowerCase();$('contactRows').innerHTML=contacts.filter(c=>(c.name+c.phone+c.segment).toLowerCase().includes(q)).map((c,i)=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.phone)}</td><td>${esc(c.segment)}</td><td><span class="pill ${c.consent==='Opted in'?'green':'gray'}">${esc(c.consent)}</span></td><td>${c.consent==='Opted in'?`<button class="btn small" onclick="markContactOptedOut(${i})">Mark opted out</button> `:''}<button class="btn small" onclick="removeContact(${i})">Remove</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No contacts found.</td></tr>';$('mContacts').textContent=contacts.length.toLocaleString()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -320,6 +332,24 @@ function renderCampaigns(){let q=($('campaignSearch')?.value||'').toLowerCase();
 function previewCampaign(i){alert('Campaign: '+campaigns[i].name+'\\nAudience: '+campaigns[i].audience+'\\n\\n'+campaigns[i].message+'\\n\\nStatus: '+campaigns[i].status+'\\n\\nPreview only — no message sent.')}
 function deleteCampaign(i){if(confirm('Delete this campaign draft?')){campaigns.splice(i,1);write('campaigns',campaigns);renderCampaigns()}}
 function renderTemplates(){$('templateGrid').innerHTML=templates.map((t,i)=>`<div class="template"><div class="eyebrow">${esc(t.category)}</div><h4>${esc(t.name)}</h4><p>${esc(t.body)}</p><button class="btn small" onclick="useTemplate(${i})">Use in campaign</button> <button class="btn small" onclick="deleteTemplate(${i})">Delete</button></div>`).join('')}
+let automationDrafts=read('automation_drafts',[]);
+let editingAutomationId=null;
+const automationTriggerLabels={contact_opt_in:'Contact opts in',tag_added:'Segment/tag added',order_updated:'Order updated',conversation_resolved:'Conversation resolved',manual:'Manual trigger'};
+const automationActionLabels={send_template:'Prepare template',assign_team:'Assign team',create_task:'Create follow-up task',notify_owner:'Notify owner'};
+function renderAutomations(){
+ const rows=$('automationRows');if(!rows)return;
+ $('automationTotal').textContent=automationDrafts.length;
+ $('automationDrafts').textContent=automationDrafts.length;
+ const templateSelect=$('automationTemplate');
+ if(templateSelect){const current=templateSelect.value;templateSelect.innerHTML='<option value="">Select a saved template</option>'+templates.map(t=>'<option value="'+esc(t.name)+'">'+esc(t.name)+' · '+esc(t.category)+'</option>').join('');templateSelect.value=current;}
+ rows.innerHTML=automationDrafts.map((w,i)=>'<tr><td><strong>'+esc(w.name)+'</strong><div class="muted">'+esc(w.notes||'No extra conditions')+'</div></td><td>'+esc(automationTriggerLabels[w.trigger]||w.trigger)+'</td><td>'+esc(automationActionLabels[w.action]||w.action)+'</td><td>'+esc(w.template||'—')+'</td><td><span class="pill gray">Draft · Not running</span></td><td><button class="btn small" onclick="editAutomation('+i+')">Edit</button> <button class="btn small" onclick="previewAutomation('+i+')">Review</button> <button class="btn small" onclick="deleteAutomation('+i+')">Delete</button></td></tr>').join('')||'<tr><td colspan="6" class="empty">No workflows yet. Create your first workflow draft.</td></tr>';
+}
+function showAutomationForm(){editingAutomationId=null;$('automationFormTitle').textContent='Create workflow';$('automationName').value='';$('automationTrigger').value='contact_opt_in';$('automationAction').value='send_template';$('automationNotes').value='';renderAutomations();$('automationForm').style.display='block';$('automationForm').scrollIntoView({behavior:'smooth'});}
+function hideAutomationForm(){$('automationForm').style.display='none';editingAutomationId=null;}
+function saveAutomation(e){e.preventDefault();const name=$('automationName').value.trim();if(!name){toast('Enter a workflow name.');return;}const item={id:editingAutomationId||('wf_'+Date.now().toString(36)),name,trigger:$('automationTrigger').value,action:$('automationAction').value,template:$('automationTemplate').value,notes:$('automationNotes').value.trim(),status:'draft',updatedAt:new Date().toISOString()};const at=automationDrafts.findIndex(x=>x.id===editingAutomationId);if(at>=0)automationDrafts[at]=item;else automationDrafts.unshift(item);write('automation_drafts',automationDrafts);hideAutomationForm();renderAutomations();toast('Workflow draft saved. It will not run automatically.');}
+function editAutomation(i){const w=automationDrafts[i];if(!w)return;editingAutomationId=w.id;$('automationFormTitle').textContent='Edit workflow';$('automationName').value=w.name;$('automationTrigger').value=w.trigger;$('automationAction').value=w.action;$('automationNotes').value=w.notes||'';renderAutomations();$('automationTemplate').value=w.template||'';$('automationForm').style.display='block';$('automationForm').scrollIntoView({behavior:'smooth'});}
+function previewAutomation(i){const w=automationDrafts[i];if(!w)return;alert('WORKFLOW REVIEW · DRAFT ONLY\n\nName: '+w.name+'\nTrigger: '+(automationTriggerLabels[w.trigger]||w.trigger)+'\nAction: '+(automationActionLabels[w.action]||w.action)+'\nTemplate: '+(w.template||'Not selected')+'\nConditions: '+(w.notes||'None')+'\n\nThis is a configuration preview. No trigger is listening and no message or task is created.');}
+function deleteAutomation(i){if(!automationDrafts[i]||!confirm('Delete this workflow draft?'))return;automationDrafts.splice(i,1);write('automation_drafts',automationDrafts);renderAutomations();toast('Workflow draft deleted.');}
 function newTemplate(){let name=prompt('Template name:');if(!name)return;let body=prompt('Template text:');if(!body)return;templates.push({name,category:'Custom',body});write('templates',templates);renderTemplates();toast('Template saved.')}
 function useTemplate(i){go('campaigns');openCampaign();$('campName').value=templates[i].name+' campaign';$('campMessage').value=templates[i].body}
 function deleteTemplate(i){if(confirm('Delete this template?')){templates.splice(i,1);write('templates',templates);renderTemplates()}}

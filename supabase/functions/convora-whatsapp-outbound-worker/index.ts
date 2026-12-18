@@ -242,7 +242,7 @@ Deno.serve(async (req) => {
       .select("id").maybeSingle();
     if (conversationUpdateError || !updatedConversation) {
       await finish(db, job, "needs_reconciliation", providerMessageId,
-        "CONVERSATION_UPDATE_FAILED", safeText(conversationUpdateError.message));
+        "CONVERSATION_UPDATE_FAILED", safeText(conversationUpdateError?.message ?? "Conversation row was not updated"));
       return json({ status: "needs_reconciliation", job_id: job.job_id }, 200);
     }
     await finish(db, job, "submitted", providerMessageId, null, null);

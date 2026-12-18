@@ -558,7 +558,7 @@ async function convoraCreateWorkspace(){
       if(typeof renderCampaigns==='function')renderCampaigns();
       if(typeof loadBotConfig==='function')loadBotConfig();
       dbStatus('Cloud connected · Workspace data is being saved to Supabase.');
-    }catch(e){remoteReady=false;dbStatus('Cloud connection: '+(e.message||'Unable to load workspace data'),true);console.error('CONVORA cloud load',e);}
+    }catch(e){remoteReady=false;remoteWorkspaceId=null;clearWorkspaceView();dbStatus('Cloud connection: '+(e.message||'Unable to load workspace data'),true);console.error('CONVORA cloud load',e);}
     finally{remoteBusy=false;}
   }
   async function requireCloud(){
@@ -573,9 +573,10 @@ async function convoraCreateWorkspace(){
   window.addEventListener('focus',()=>{if(!remoteBusy)setTimeout(loadRemote,250)});
   const oldSaveSettings=window.saveSettings;
   window.saveSettings=function(){if(oldSaveSettings)oldSaveSettings();setTimeout(loadRemote,500);};
-  const oldSignIn=window.convoraSignIn, oldSignUp=window.convoraSignUp, oldCreate=window.convoraCreateWorkspace;
+  const oldSignIn=window.convoraSignIn, oldSignUp=window.convoraSignUp, oldSignOut=window.convoraSignOut, oldCreate=window.convoraCreateWorkspace;
   if(oldSignIn)window.convoraSignIn=async function(){await oldSignIn();setTimeout(loadRemote,700)};
   if(oldSignUp)window.convoraSignUp=async function(){await oldSignUp();setTimeout(loadRemote,700)};
+  if(oldSignOut)window.convoraSignOut=async function(){await oldSignOut();await loadRemote();};
   if(oldCreate)window.convoraCreateWorkspace=async function(){await oldCreate();setTimeout(loadRemote,900)};
 
   window.addContact=async function(){

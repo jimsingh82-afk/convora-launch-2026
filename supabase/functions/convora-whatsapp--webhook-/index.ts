@@ -197,10 +197,16 @@ Deno.serve(async (req) => {
             }, { onConflict: "provider_message_id", ignoreDuplicates: true });
             if (messageError) throw messageError;
 
+            // Advance the inbox timestamp only when this provider message is
+            // newer. The conditional UPDATE is atomic, so delayed/duplicate
+            // webhook deliveries cannot move a conversation backwards or
+            // reopen a thread that an agent has since closed.
             const { error: threadUpdateError } = await client.from("conversations")
-              .update({ last_message_at: receivedAt, status: "open" })
+              .update({ last_message_at: receivedAt })
               .eq("workspace_id", connection.workspace_id)
-              .eq("id", thread.id);
+              .eq("id", thread.id)
+              .in("status", ["open", "pending"])
+              .or(`last_message_at.is.null,last_message_at.lt.${receivedAt}`);
             if (threadUpdateError) throw threadUpdateError;
             inboxMessagesStored += 1;
           }

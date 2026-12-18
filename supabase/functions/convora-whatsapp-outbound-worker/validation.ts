@@ -1,5 +1,5 @@
 export function safeText(value: unknown, max = 500): string {
-  return String(value ?? "").replace(/[\\u0000-\\u001f\\u007f]/g, " ").slice(0, max);
+  return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, max);
 }
 
 export function isValidBearerSecret(header: string, expected: string): boolean {
@@ -15,7 +15,7 @@ export function isValidBearerSecret(header: string, expected: string): boolean {
 
 export async function readBoundedProviderJson(response: Response, maxBytes = 64 * 1024): Promise<unknown> {
   const declaredLength = response.headers.get("content-length");
-  if (declaredLength && /^\\d+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
+  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
     throw new Error("Meta response exceeded the allowed size");
   }
   if (!response.body) return {};

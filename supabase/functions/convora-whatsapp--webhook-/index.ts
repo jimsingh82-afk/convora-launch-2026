@@ -22,7 +22,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 async function readBoundedBody(req: Request, maxBytes: number): Promise<string> {
   const declaredLength = req.headers.get("content-length");
   if (declaredLength !== null) {
-    if (!/^\\d+$/.test(declaredLength)) throw new Error("Invalid Content-Length");
+    if (!/^\d+$/.test(declaredLength)) throw new Error("Invalid Content-Length");
     if (Number(declaredLength) > maxBytes) throw new Error("Webhook body too large");
   }
   if (!req.body) throw new Error("Missing request body");

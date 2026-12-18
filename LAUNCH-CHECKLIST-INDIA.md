@@ -41,6 +41,8 @@
 
 ## WhatsApp and AI
 - [ ] Complete Meta business/app setup and WhatsApp Cloud API onboarding.
+- [ ] Run `supabase-whatsapp-webhook-retry.sql` after `supabase-upgrade-05.sql`; test first delivery, duplicate delivery, failed-event retry, concurrent claim exclusion and five-minute stale-lease recovery in staging.
+- [ ] Verify webhook finalization/failure updates are fenced by the processing claim token; never deploy webhook source without this migration.
 - [ ] Confirm `supabase/functions/convora-whatsapp--webhook-/` targets the existing deployed function `convora-whatsapp--webhook-`; deploy only after reviewed migrations, secrets and staging tests.
 - [ ] Configure the WhatsApp phone-number ID to exactly one connected workspace in `provider_connection_metadata`.
 - [ ] Deploy the verified webhook and message-processing functions only after staging tests.

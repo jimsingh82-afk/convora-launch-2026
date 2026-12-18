@@ -48,11 +48,20 @@ Deno.serve(async (req) => {
   try { payload = JSON.parse(raw); } catch { return reply("Invalid JSON", 400); }
   const client = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const eventKey = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)));
-  const { error } = await client.from("provider_webhook_events").upsert({ provider: "whatsapp_cloud", event_key: eventKey, payload, processing_status: "received" }, { onConflict: "provider,event_key", ignoreDuplicates: true });
+  const { data: acceptedEvent, error } = await client.from("provider_webhook_events")
+    .upsert(
+      { provider: "whatsapp_cloud", event_key: eventKey, payload, processing_status: "received" },
+      { onConflict: "provider,event_key", ignoreDuplicates: true },
+    )
+    .select("id")
+    .maybeSingle();
   if (error) {
     console.error("Webhook event persistence failed", error.message);
     return reply("Could not persist webhook event", 500);
   }
+  // A repeated byte-identical Meta delivery is already recorded. Acknowledge it
+  // without replaying contact, conversation, opt-out or receipt side effects.
+  if (!acceptedEvent?.id) return reply("EVENT_ALREADY_RECEIVED");
   // Process signed inbound messages and explicit opt-outs. The phone-number ID
   // must map to exactly one connected workspace; never guess a tenant.
   let optOutsApplied = 0;

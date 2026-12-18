@@ -156,6 +156,15 @@ button,.nav,.field{touch-action:manipulation}input,select,textarea{font-size:16p
  <div class="welcome"><div><div class="eyebrow">OWNER WORKSPACE</div><h1>Admin controls</h1><div class="muted">Edit plan limits and inspect sample customer subscriptions.</div></div><span class="pill gray">Local demo · Not secured</span></div>
  <div class="notice-blue"><strong>Admin security not enabled:</strong> These controls are visible in this browser only. Before launch, admin access must be protected by server-verified authentication and database permissions. Never rely on hiding a browser page as security.</div>
  <div class="panel">
+  <div class="panel-head"><div><h3>Invite a workspace teammate</h3><div class="panel-sub">Server-verified invitation · no invitation is sent until the Edge Function is deployed.</div></div><span class="pill gray">Setup required</span></div>
+  <div class="settings-note">Owners and admins can invite agents or managers. Managers can invite agents only. Invitations require Supabase Auth email delivery and a verified redirect URL. Existing CONVORA accounts are not supported by this first invitation version.</div>
+  <div class="form-grid">
+   <div class="form-row"><label for="teamInviteEmail">Teammate email</label><input class="field" id="teamInviteEmail" type="email" maxlength="254" autocomplete="email" placeholder="teammate@example.com"></div>
+   <div class="form-row"><label for="teamInviteRole">Workspace role</label><select class="field" id="teamInviteRole"><option value="agent">Agent</option><option value="manager">Manager</option></select></div>
+   <div class="form-row full"><button class="btn gold" type="button" id="teamInviteButton" onclick="inviteWorkspaceMember()">Send invitation</button><div class="footer-note" id="teamInviteStatus" role="status" aria-live="polite">Invitation service is not active until its Edge Function is deployed and configured.</div></div>
+  </div>
+ </div>
+ <div class="panel">
   <div class="panel-head"><div><h3>Plan pricing & limits</h3><div class="panel-sub">Changes are saved locally in this browser for prototyping.</div></div><button class="btn gold small" onclick="saveAdminPlans()">Save plan settings</button></div>
   <div class="table-wrap"><table><thead><tr><th>Plan</th><th>Monthly ₹</th><th>Annual ₹</th><th>Contacts</th><th>Campaign msgs/mo</th><th>AI replies/mo</th><th>Users</th><th>Workflows</th></tr></thead><tbody id="adminPlanRows"></tbody></table></div>
  </div>
@@ -772,6 +781,25 @@ async function convoraCreateWorkspace(){
       if(dbClient()){if(!item?.id)throw new Error('This campaign is not confirmed in the cloud workspace, so it cannot be deleted here.');const {c}=await requireCloud();const {error}=await c.from('campaigns').delete().eq('id',item.id);if(error)throw error;await loadRemote();}
       else{campaigns.splice(i,1);write('campaigns',campaigns);renderCampaigns();}
     }catch(e){dbToast(e.message||'Could not delete campaign.');}
+  };
+  window.inviteWorkspaceMember=async function(){
+    const email=$c('teamInviteEmail')?.value.trim().toLowerCase()||'';
+    const role=$c('teamInviteRole')?.value||'agent';
+    const status=$c('teamInviteStatus'),button=$c('teamInviteButton');
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){dbToast('Enter a valid teammate email address.');return;}
+    if(!['agent','manager'].includes(role)){dbToast('Choose a supported workspace role.');return;}
+    try{
+      const {c,wid}=await requireCloud();
+      if(!['owner','admin','manager'].includes(remoteRole))throw new Error('Only workspace owners, admins or managers can invite teammates.');
+      if(remoteRole==='manager'&&role!=='agent')throw new Error('Managers can invite agents only.');
+      if(button)button.disabled=true;if(status)status.textContent='Checking secure invitation service…';
+      const {data,error}=await c.functions.invoke('convora-invite-workspace-member',{body:{workspace_id:wid,email,role}});
+      if(error)throw error;
+      if(!data?.success)throw new Error(data?.error||'Invitation was not confirmed by the server.');
+      if(status)status.textContent=data.message||'Invitation sent. Ask the teammate to check their email.';
+      $c('teamInviteEmail').value='';dbToast('Invitation sent to '+email+'.');await loadRemote();
+    }catch(e){const message=e?.message||'Invitation service is not available.';if(status)status.textContent=message;dbToast(message);}
+    finally{if(button)button.disabled=false;}
   };
   window.saveBotConfig=async function(){
     botConfig={name:$c('botName').value.trim()||'CONVORA Assistant',language:$c('botLanguage').value,knowledge:$c('botKnowledge').value,instructions:$c('botInstructions').value,handoff:$c('botHandoff').checked};

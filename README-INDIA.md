@@ -33,7 +33,7 @@ Annual prices in the dashboard are 10 monthly payments (two months discounted): 
 4. Run `supabase-auth-workspace.sql`.
 5. Run `supabase-upgrade-05.sql`.
 6. Run `supabase-india-upgrade.sql`.
-7. Run `supabase-membership-hardening.sql` to prevent admins from granting privileged roles or changing the workspace owner. Test this migration on a non-production project first.
+7. Run `supabase-membership-hardening.sql` to prevent admins from granting privileged roles or changing the workspace owner. Test this migration on a non-production project first.\n8. Run `supabase-tenant-integrity.sql` to prevent cross-workspace conversation/contact/message references. It performs a preflight check and stops if existing rows need repair; test on a non-production project first.
 
 The WhatsApp webhook source under `supabase/functions/convora-whatsapp-webhook/` is a scaffold only. Its folder name does not match the already-configured Supabase function name; do not deploy it as-is, or you may create a second endpoint. Reconcile the names before any future deployment.
 8. Configure Supabase Auth redirect URLs for the deployed HTTPS domain.

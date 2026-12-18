@@ -14,6 +14,9 @@
 - [ ] Run `supabase-tenant-integrity.sql`; resolve any preflight errors and test cross-workspace contact/conversation/message references.
 - [ ] Run `supabase-inbox-hardening.sql`; resolve duplicate active threads and verify provider message IDs are unique.
 - [ ] Run `supabase-whatsapp-delivery-status.sql`; verify sent/delivered/read/failed receipts update the correct outbound message without regressing newer statuses.
+- [ ] Run `supabase-whatsapp-outbound-queue.sql`; verify only opted-in contacts with `opted_in_at`, no `opted_out_at`, an approved template and a connected WhatsApp phone can be queued.
+- [ ] Verify duplicate idempotency keys return the original job only for the identical payload; changed payloads must be rejected.
+- [ ] Confirm authenticated users cannot mark templates approved and no queue worker or Meta send endpoint is enabled.
 - [ ] Test backup and restore.
 
 ## Indian payments and compliance

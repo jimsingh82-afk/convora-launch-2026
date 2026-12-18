@@ -331,7 +331,7 @@ function normalizeConvoraPhone(value){const phone=String(value??'').trim().repla
  reader.onload=()=>{
   const rows=parseConvoraCSV(String(reader.result||''));
   if(rows.length<2){toast('CSV has no contact rows.');e.target.value='';return;}
-  const header=rows[0].map(x=>String(x||'').replace(/^\\uFEFF/,'').trim().toLowerCase());
+  const header=rows[0].map(x=>String(x||'').replace(/^\uFEFF/,'').trim().toLowerCase());
   const find=(names,fallback)=>{const at=header.findIndex(x=>names.includes(x));return at>=0?at:fallback;};
   const nameCol=find(['name','full name','contact name'],0),phoneCol=find(['phone','phone number','mobile','mobile number','phone_e164'],1),consentCol=find(['consent','opt in','opt-in','whatsapp opt in','whatsapp_opt_in'],2),segmentCol=find(['segment','tag','group'],3);
   const existing=new Set(contacts.map(c=>normalizeConvoraPhone(c.phone)).filter(Boolean));

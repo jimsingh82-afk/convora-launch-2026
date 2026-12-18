@@ -232,6 +232,18 @@ begin
     raise exception 'Service role required';
   end if;
 
+  -- A worker that repeatedly crashes must not leave exhausted jobs leased forever.
+  update public.whatsapp_outbound_jobs
+     set status = 'failed',
+         claim_token = null,
+         lease_until = null,
+         last_error_code = 'MAX_ATTEMPTS_EXCEEDED',
+         last_error_message = 'Worker lease expired after the retry limit.',
+         updated_at = now()
+   where status = 'processing'
+     and lease_until < now()
+     and attempt_count >= 5;
+
   return query
   with candidates as (
     select j.id

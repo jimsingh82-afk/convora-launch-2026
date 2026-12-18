@@ -1,0 +1,35 @@
+name: CONVORA webhook tests
+
+on:
+  push:
+    branches:
+      - ultimate-build
+    paths:
+      - "supabase/functions/convora-whatsapp--webhook-/**"
+      - ".github/workflows/webhook-tests.yml"
+  pull_request:
+    branches:
+      - ultimate-build
+    paths:
+      - "supabase/functions/convora-whatsapp--webhook-/**"
+      - ".github/workflows/webhook-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  webhook-validation:
+    name: Webhook validation unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Run webhook validation tests
+        run: deno test --no-check supabase/functions/convora-whatsapp--webhook-/validation_test.ts

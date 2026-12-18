@@ -41,7 +41,7 @@ Annual prices in the dashboard are 10 monthly payments (two months discounted): 
 12. Configure Supabase Auth redirect URLs for the deployed HTTPS domain.
 13. Enter only the Supabase Project URL and anon/publishable key in the app. Never use the service-role key in the browser.
 
-The WhatsApp webhook source under `supabase/functions/convora-whatsapp-webhook/` is a scaffold only. Its folder name does not match the already-configured Supabase function name; do not deploy it as-is, or you may create a second endpoint. Reconcile the names before any future deployment.
+The WhatsApp webhook source under `supabase/functions/convora-whatsapp--webhook-/` is a scaffold only. Its folder name now matches the existing Supabase function name `convora-whatsapp--webhook-`. This is source alignment only; do not deploy until the reviewed migrations, secrets and staging tests are complete.
 
 ## Android and iPhone native builds
 Requires Node.js 20+ and npm. Run:

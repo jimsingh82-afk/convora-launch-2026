@@ -114,8 +114,8 @@ button,.nav,.field{touch-action:manipulation}input,select,textarea{font-size:16p
 </section>
 
 <section class="page" id="automation">
- <div class="welcome"><div><div class="eyebrow">CUSTOMER JOURNEYS</div><h1>Automations</h1><div class="muted">Design reusable customer workflows and review them before provider activation.</div></div><button class="btn gold" onclick="showAutomationForm()">＋ New workflow</button></div>
- <div class="settings-note">Workflow builder is available in draft mode. Nothing runs automatically or sends messages from this screen. Live execution requires your separately configured WhatsApp provider and a verified server-side automation worker.</div>
+ <div class="welcome"><div><div class="eyebrow">CUSTOMER JOURNEYS</div><h1>Automations</h1><div class="muted">Design reusable customer workflows and review them before provider activation. Drafts are stored in this browser only; they do not sync to Supabase or other devices.</div></div><button class="btn gold" onclick="showAutomationForm()">＋ New workflow</button></div>
+ <div class="settings-note">Workflow builder is available in draft mode. Drafts are stored in this browser only, not in Supabase. Nothing runs automatically or sends messages from this screen. Live execution requires your separately configured WhatsApp provider and a verified server-side automation worker.</div>
  <div class="cards" style="grid-template-columns:repeat(3,minmax(0,1fr))">
   <div class="card metric"><div class="metric-top">Total workflows</div><div class="metric-value" id="automationTotal">0</div><div class="metric-foot">Saved in this browser</div></div>
   <div class="card metric"><div class="metric-top">Draft workflows</div><div class="metric-value" id="automationDrafts">0</div><div class="metric-foot">Not executing</div></div>

@@ -227,10 +227,11 @@ Deno.serve(async (req) => {
             const mappedStatus = ["sent", "delivered", "read", "failed"].includes(rawStatus) ? rawStatus : null;
             if (!providerMessageId || !mappedStatus) continue;
 
+            // Never substitute server time for a missing provider timestamp:
+            // doing so could let an old/delayed receipt overwrite a newer status.
             const statusSeconds = Number(receipt?.timestamp);
-            const statusAt = Number.isFinite(statusSeconds) && statusSeconds > 0
-              ? new Date(statusSeconds * 1000).toISOString()
-              : new Date().toISOString();
+            if (!Number.isSafeInteger(statusSeconds) || statusSeconds <= 0) continue;
+            const statusAt = new Date(statusSeconds * 1000).toISOString();
             const firstError = Array.isArray(receipt?.errors) ? receipt.errors[0] : null;
             const errorCode = firstError?.code != null ? String(firstError.code).slice(0, 80) : null;
             const errorMessage = firstError?.title != null

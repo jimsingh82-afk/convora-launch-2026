@@ -21,6 +21,7 @@ create table if not exists public.whatsapp_message_templates (
 alter table public.whatsapp_message_templates enable row level security;
 revoke all on public.whatsapp_message_templates from anon;
 grant select, insert, update, delete on public.whatsapp_message_templates to authenticated;
+grant all on public.whatsapp_message_templates to service_role;
 drop policy if exists "WhatsApp templates admins read" on public.whatsapp_message_templates;
 create policy "WhatsApp templates admins read" on public.whatsapp_message_templates
   for select to authenticated

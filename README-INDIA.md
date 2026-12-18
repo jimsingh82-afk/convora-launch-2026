@@ -23,7 +23,7 @@ Annual prices in the dashboard are 10 monthly payments (two months discounted): 
 
 ## Quick web preview
 1. Extract this ZIP.
-2. Open `index.html` to preview the dashboard locally. Browser-local data is only a demo and does not sync between devices.
+2. Open `index.html` for a UI preview. Browser-local data is only a demo and does not sync between devices; Supabase authentication and cloud features require a deployed HTTPS origin.
 3. For installation and service-worker support, deploy the folder to HTTPS hosting (for example Netlify). Android Chrome can offer Install; iPhone users open the deployed site in Safari → Share → Add to Home Screen.
 
 ## Supabase setup order
@@ -35,8 +35,8 @@ Annual prices in the dashboard are 10 monthly payments (two months discounted): 
 6. Run `supabase-india-upgrade.sql`.
 
 The WhatsApp webhook source under `supabase/functions/convora-whatsapp-webhook/` is a scaffold only. Its folder name does not match the already-configured Supabase function name; do not deploy it as-is, or you may create a second endpoint. Reconcile the names before any future deployment.
-6. Configure Supabase Auth redirect URLs for the deployed HTTPS domain.
-7. Enter only the Supabase Project URL and anon/publishable key in the app. Never use the service-role key in the browser.
+7. Configure Supabase Auth redirect URLs for the deployed HTTPS domain.
+8. Enter only the Supabase Project URL and anon/publishable key in the app. Never use the service-role key in the browser.
 
 ## Android and iPhone native builds
 Requires Node.js 20+ and npm. Run:

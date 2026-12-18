@@ -12,6 +12,7 @@
 - [ ] Verify RLS policies for every table and role.
 - [ ] Run `supabase-membership-hardening.sql` after the other migrations; test owner/admin role boundaries and confirm only the owner can grant admin access.
 - [ ] Run `supabase-tenant-integrity.sql`; resolve any preflight errors and test cross-workspace contact/conversation/message references.
+- [ ] Run `supabase-inbox-assignment.sql`; verify only owners/admins/managers can assign agents, agents can change status only on unassigned or self-assigned conversations, and each change creates an audit log.
 - [ ] Run `supabase-inbox-hardening.sql`; resolve duplicate active threads and verify provider message IDs are unique.
 - [ ] Run `supabase-whatsapp-delivery-status.sql`; verify sent/delivered/read/failed receipts update the correct outbound message without regressing newer statuses.
 - [ ] Run `supabase-whatsapp-outbound-queue.sql`; verify only opted-in contacts with `opted_in_at`, no `opted_out_at`, an approved template and a connected WhatsApp phone can be queued.
@@ -40,7 +41,7 @@
 - [ ] Configure the WhatsApp phone-number ID to exactly one connected workspace in `provider_connection_metadata`.
 - [ ] Deploy the verified webhook and message-processing functions only after staging tests.
 - [ ] Send a real inbound STOP test from an opted-in test contact and verify cloud opt-out, event status and logs.
-- [ ] Send a normal inbound message and verify it is stored and appears in the cloud conversation list.\n- [ ] Verify Team Inbox conversation selection and transcript loading (up to 200 messages, timestamps and delivery states) against staging data; replies, agent assignment and realtime updates remain disabled.
+- [ ] Send a normal inbound message and verify it is stored and appears in the cloud conversation list.\n- [ ] Verify Team Inbox conversation selection and transcript loading (up to 200 messages, timestamps and delivery states) against staging data; test role-checked agent assignment and audited status changes. Outbound replies and realtime updates remain disabled.
 - [ ] Implement approved-template sending, opt-in evidence and opt-out handling.
 - [ ] Add AI provider server-side with rate limits, usage caps and human handoff.
 - [ ] Test delivery, retries, idempotency and audit trails.

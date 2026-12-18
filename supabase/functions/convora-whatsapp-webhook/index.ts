@@ -54,7 +54,52 @@ Deno.serve(async (req) => {
     console.error("Webhook event persistence failed", error.message);
     return reply("Could not persist webhook event", 500);
   }
-  // A separate trusted processor must map events into conversations/messages,
-  // deduplicate provider message IDs, and enforce opt-in/template rules.
-  return reply("EVENT_RECEIVED");
+  // Process explicit inbound opt-out keywords only after Meta signature verification.
+  // The phone-number ID maps the webhook to one CONVORA workspace; never guess a tenant.
+  let optOutsApplied = 0;
+  try {
+    const entries = (payload as any)?.entry;
+    if (Array.isArray(entries)) {
+      for (const entry of entries) {
+        for (const change of (Array.isArray(entry?.changes) ? entry.changes : [])) {
+          const value = change?.value;
+          const phoneNumberId = String(value?.metadata?.phone_number_id ?? "");
+          if (!phoneNumberId || !Array.isArray(value?.messages)) continue;
+          const { data: connection, error: connectionError } = await client
+            .from("provider_connection_metadata")
+            .select("workspace_id")
+            .eq("provider", "whatsapp_cloud")
+            .eq("external_phone_number_id", phoneNumberId)
+            .eq("connection_status", "connected")
+            .maybeSingle();
+          if (connectionError) throw connectionError;
+          if (!connection?.workspace_id) continue;
+
+          for (const message of value.messages) {
+            if (message?.type !== "text") continue;
+            const body = String(message?.text?.body ?? "").trim().toUpperCase();
+            if (!["STOP", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"].includes(body)) continue;
+            const sender = String(message?.from ?? "").replace(/[^0-9]/g, "");
+            if (!/^\\d{8,15}$/.test(sender)) continue;
+            const { error: updateError, count } = await client
+              .from("contacts")
+              .update({ whatsapp_opt_in: false, opted_out_at: new Date().toISOString() }, { count: "exact" })
+              .eq("workspace_id", connection.workspace_id)
+              .eq("phone_e164", `+${sender}`);
+            if (updateError) throw updateError;
+            if (count && count > 0) optOutsApplied += count;
+          }
+        }
+      }
+    }
+    if (optOutsApplied > 0) {
+      await client.from("provider_webhook_events").update({ processing_status: "processed", processed_at: new Date().toISOString() }).eq("provider", "whatsapp_cloud").eq("event_key", eventKey);
+    }
+  } catch (error) {
+    console.error("WhatsApp opt-out processing failed", error instanceof Error ? error.message : "unknown error");
+    await client.from("provider_webhook_events").update({ processing_status: "failed", error_message: "Opt-out processing failed" }).eq("provider", "whatsapp_cloud").eq("event_key", eventKey);
+    return reply("Event stored; opt-out processing failed", 500);
+  }
+  // This handles explicit STOP-style opt-outs only; it does not process messages into the inbox.
+  return reply(optOutsApplied > 0 ? "EVENT_RECEIVED_OPT_OUT_APPLIED" : "EVENT_RECEIVED");
 });

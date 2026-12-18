@@ -11,63 +11,7 @@ const reply = (body: string, status = 200) => new Response(body, { status, heade
 function hex(bytes: ArrayBuffer) {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-const MAX_WEBHOOK_BODY_BYTES = 1_048_576;
-const MAX_WEBHOOK_ENTRIES = 100;
-const MAX_WEBHOOK_CHANGES_PER_ENTRY = 100;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-async function readBoundedBody(req: Request, maxBytes: number): Promise<string> {
-  const declaredLength = req.headers.get("content-length");
-  if (declaredLength !== null) {
-    if (!/^\d+$/.test(declaredLength)) throw new Error("Invalid Content-Length");
-    if (Number(declaredLength) > maxBytes) throw new Error("Webhook body too large");
-  }
-  if (!req.body) throw new Error("Missing request body");
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel("Webhook body too large");
-        throw new Error("Webhook body too large");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    throw new Error("Webhook body is not valid UTF-8");
-  }
-}
-
-function isValidWebhookPayload(payload: unknown): boolean {
-  if (!isRecord(payload) || !Array.isArray(payload.entry)) return false;
-  if (payload.entry.length < 1 || payload.entry.length > MAX_WEBHOOK_ENTRIES) return false;
-  for (const entry of payload.entry) {
-    if (!isRecord(entry) || !Array.isArray(entry.changes)) return false;
-    if (entry.changes.length > MAX_WEBHOOK_CHANGES_PER_ENTRY) return false;
-    for (const change of entry.changes) {
-      if (!isRecord(change) || typeof change.field !== "string" || !isRecord(change.value)) return false;
-    }
-  }
-  return true;
-}
+import { MAX_WEBHOOK_BODY_BYTES, readBoundedBody, isValidWebhookPayload } from "./validation.ts";
 
 async function validSignature(raw: string, header: string, secret: string) {
   if (!header.startsWith("sha256=")) return false;

@@ -540,6 +540,7 @@ async function convoraCreateWorkspace(){
     if(inboxDesc)inboxDesc.textContent='Connect your cloud workspace to load WhatsApp conversations.';
     if(inboxNote)inboxNote.textContent='Local sample records are shown until a signed-in Supabase workspace is connected. Live real-time updates are not enabled yet.';
     if(typeof renderInbox==='function')renderInbox();
+    if(typeof window.closeInboxConversation==='function')window.closeInboxConversation();
     botConfig={name:'CONVORA Assistant',language:'Auto-detect',knowledge:'',instructions:'',handoff:true};
     if(typeof renderContacts==='function')renderContacts();
     if(typeof renderCampaigns==='function')renderCampaigns();

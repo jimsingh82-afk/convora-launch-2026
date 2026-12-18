@@ -100,6 +100,7 @@ Deno.serve(async (req) => {
   const job = (Array.isArray(jobs) ? jobs[0] : null) as Job | null;
   if (!job) return json({ status: "idle", processed: 0 });
 
+  let submissionStarted = false;
   try {
     if (!/^\+?\d{8,15}$/.test(job.phone_e164) || !/^\d{5,30}$/.test(job.phone_number_id)) {
       await finish(db, job, "cancelled", null, "INVALID_DESTINATION", "Phone or sender ID is invalid.");

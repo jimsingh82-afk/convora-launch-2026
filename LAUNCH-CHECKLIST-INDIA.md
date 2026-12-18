@@ -10,6 +10,7 @@
 - [ ] Configure email verification and redirect URLs.
 - [ ] Test workspace isolation using two different user accounts.
 - [ ] Verify RLS policies for every table and role.
+- [ ] Run `supabase-membership-hardening.sql` after the other migrations; test owner/admin role boundaries and confirm only the owner can grant admin access.
 - [ ] Test backup and restore.
 
 ## Indian payments and compliance

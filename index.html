@@ -614,14 +614,11 @@ async function convoraCreateWorkspace(){
     return remoteWorkspaceId;
   }
   async function ensureBotRow(c,wid){
+    // Loading a workspace must be read-only. Create/update this row only when
+    // the owner explicitly saves AI Brain settings.
     const {data,error}=await c.from('chatbot_settings').select('*').eq('workspace_id',wid).maybeSingle();
     if(error) throw error;
-    if(data) return data;
-    const cfg=window.botConfig || {name:'CONVORA Assistant',language:'Auto-detect',knowledge:'',instructions:'',handoff:true};
-    const row={workspace_id:wid,assistant_name:cfg.name||'CONVORA Assistant',language:cfg.language||'Auto-detect',
-      knowledge_text:cfg.knowledge||'',instructions:cfg.instructions||'',human_handoff:cfg.handoff!==false,enabled:false};
-    const ins=await c.from('chatbot_settings').insert(row).select().single();
-    if(ins.error) throw ins.error; return ins.data;
+    return data||null;
   }
   function clearWorkspaceView(){
     contacts=[]; campaigns=[]; inboxRecords=[];remoteMembers=[];remoteRole=null;window.convoraInboxMembers=[];window.convoraCanAssignInbox=false;

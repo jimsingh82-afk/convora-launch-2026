@@ -17,6 +17,8 @@
 - [ ] Run `supabase-whatsapp-outbound-queue.sql`; verify only opted-in contacts with `opted_in_at`, no `opted_out_at`, an approved template and a connected WhatsApp phone can be queued.
 - [ ] Verify duplicate idempotency keys return the original job only for the identical payload; changed payloads must be rejected.
 - [ ] Confirm authenticated users cannot mark templates approved and no queue worker or Meta send endpoint is enabled.
+- [ ] Verify service-role-only queue claim/finish RPCs, claim-token ownership, five-minute lease recovery and five-attempt exhaustion behavior using a non-production Supabase project.
+- [ ] Before enabling a sender, re-check opt-in immediately before the Meta request, verify template approval from Meta, validate phone-number mapping, enforce per-workspace rate limits and prevent duplicate provider submissions.
 - [ ] Test backup and restore.
 
 ## Indian payments and compliance

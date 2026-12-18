@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
         for (const change of (Array.isArray(entry?.changes) ? entry.changes : [])) {
           const value = change?.value;
           const phoneNumberId = String(value?.metadata?.phone_number_id ?? "");
-          if (!phoneNumberId || !Array.isArray(value?.messages)) continue;
+          if (!phoneNumberId || (!Array.isArray(value?.messages) && !Array.isArray(value?.statuses))) continue;
 
           const { data: connection, error: connectionError } = await client
             .from("provider_connection_metadata")
@@ -196,6 +196,37 @@ Deno.serve(async (req) => {
               .eq("id", thread.id);
             if (threadUpdateError) throw threadUpdateError;
             inboxMessagesStored += 1;
+          }
+
+          // Meta delivery receipts update outbound message status. Use provider
+          // timestamps so delayed webhook retries do not overwrite newer receipts.
+          for (const receipt of (Array.isArray(value?.statuses) ? value.statuses : [])) {
+            const providerMessageId = String(receipt?.id ?? "");
+            const rawStatus = String(receipt?.status ?? "").toLowerCase();
+            const mappedStatus = ["sent", "delivered", "read", "failed"].includes(rawStatus) ? rawStatus : null;
+            if (!providerMessageId || !mappedStatus) continue;
+
+            const statusSeconds = Number(receipt?.timestamp);
+            const statusAt = Number.isFinite(statusSeconds) && statusSeconds > 0
+              ? new Date(statusSeconds * 1000).toISOString()
+              : new Date().toISOString();
+            const firstError = Array.isArray(receipt?.errors) ? receipt.errors[0] : null;
+            const errorCode = firstError?.code != null ? String(firstError.code).slice(0, 80) : null;
+            const errorMessage = firstError?.title != null
+              ? String(firstError.title).replace(/[\r\n]+/g, " ").slice(0, 240)
+              : null;
+
+            const { error: receiptError } = await client.from("messages").update({
+              delivery_status: mappedStatus,
+              provider_status_at: statusAt,
+              provider_error_code: mappedStatus === "failed" ? errorCode : null,
+              provider_error_message: mappedStatus === "failed" ? errorMessage : null,
+            })
+              .eq("workspace_id", connection.workspace_id)
+              .eq("direction", "outbound")
+              .eq("provider_message_id", providerMessageId)
+              .or(`provider_status_at.is.null,provider_status_at.lte.${statusAt}`);
+            if (receiptError) throw receiptError;
           }
         }
       }
